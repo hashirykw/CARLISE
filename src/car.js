@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { Reflector } from "three/examples/jsm/objects/Reflector.js";
 import { reduce, POSTER, lin, ease, studioEnv, radialTex, makeRenderer, runWhenVisible } from "./common.js";
 
 const FINISH = {
@@ -170,7 +171,7 @@ export function car(host) {
    raw paint → clear PPF sweep → colour sweep → close-up →
    window tint → panels cut to fit → final hero
    ========================================================= */
-export function carStory(host) {
+function carStoryStudio(host) {
   const section = host.closest("[data-story]");
   const steps = [...section.querySelectorAll("[data-step]")];
   const rail = section.querySelector("[data-rail]"), count = section.querySelector("[data-count]"), pct = section.querySelector("[data-pct]"), pbar = section.querySelector("[data-pbar]");
@@ -300,4 +301,199 @@ function hexEnv(renderer) {
   strip(-5.5, 1, Math.PI / 2.3, 3.5); strip(5.5, 1, -Math.PI / 2.3, 2.6); strip(-3.6, -4.8, Math.PI / 5, 5, 0xc71024);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), new THREE.MeshBasicMaterial({ color: 0x080808 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -3; s.add(floor);
   const pm = new THREE.PMREMGenerator(renderer); const t = pm.fromScene(s, 0.02).texture; pm.dispose(); return t;
+}
+
+
+/* =========================================================
+   HOME HERO: drive into the Carlise bay, then wrap the car.
+   One continuous scroll-driven camera move.
+   ========================================================= */
+export function carStory(host) {
+  const section = host.closest("[data-story]");
+  const steps = [...section.querySelectorAll("[data-step]")];
+  const rail = section.querySelector("[data-rail]"), count = section.querySelector("[data-count]"), pct = section.querySelector("[data-pct]"), pbar = section.querySelector("[data-pbar]");
+  const small = innerWidth < 760;
+  const renderer = makeRenderer(host, { alpha: false });
+  renderer.setClearColor(0x05070c, 1);
+  renderer.toneMappingExposure = 1.05;
+  const scene = new THREE.Scene();
+  scene.environment = hexEnv(renderer);
+  scene.fog = new THREE.Fog(0x05070c, 22, 62);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 90);
+
+  /* ---- the workshop ---- */
+  const IW = 12, ID = 10, IH = 4.2, ZF = 3, DW = 5.4, DH = 3.3;           // interior width/depth/height, front wall z, door size
+  const wallIn = new THREE.MeshStandardMaterial({ color: 0xb4b6ba, roughness: 0.7 });
+  const clad = new THREE.MeshStandardMaterial({ color: 0x0b0b0d, roughness: 0.45, metalness: 0.3 });
+  const box = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); scene.add(o); return o; };
+  box(IW, IH, 0.3, 0, IH / 2, ZF - ID - 0.15, wallIn);                     // back wall
+  box(0.3, IH, ID, -IW / 2 - 0.15, IH / 2, ZF - ID / 2, wallIn);           // side walls
+  box(0.3, IH, ID, IW / 2 + 0.15, IH / 2, ZF - ID / 2, wallIn);
+  box(IW + 0.6, 0.2, ID, 0, IH + 0.1, ZF - ID / 2, new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.8 })); // ceiling
+  // front wall with door opening, black cladding outside
+  const sideW = (IW + 0.6 - DW) / 2;
+  box(sideW, IH + 1.2, 0.3, -(DW / 2 + sideW / 2), (IH + 1.2) / 2, ZF + 0.15, clad);
+  box(sideW, IH + 1.2, 0.3, DW / 2 + sideW / 2, (IH + 1.2) / 2, ZF + 0.15, clad);
+  box(DW, IH + 1.2 - DH, 0.3, 0, DH + (IH + 1.2 - DH) / 2, ZF + 0.15, clad);
+  box(IW + 0.6, 0.3, ID + 0.3, 0, IH + 1.35, ZF - ID / 2, clad);           // roof slab
+  // red neon around the door
+  const neonM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xff2238).multiplyScalar(3) });
+  box(0.06, DH + 0.08, 0.06, -DW / 2 - 0.06, DH / 2, ZF + 0.33, neonM);
+  box(0.06, DH + 0.08, 0.06, DW / 2 + 0.06, DH / 2, ZF + 0.33, neonM);
+  box(DW + 0.18, 0.06, 0.06, 0, DH + 0.06, ZF + 0.33, neonM);
+  // raised roller door slats just inside the top of the opening
+  box(DW, 0.5, 0.12, 0, DH - 0.25, ZF - 0.2, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.5, metalness: 0.7 }));
+  // honeycomb LED ceiling (instanced)
+  const hexG = new THREE.RingGeometry(0.43, 0.5, 6); hexG.rotateX(Math.PI / 2); hexG.rotateY(Math.PI / 6);
+  const R = 0.5, dx = R * Math.sqrt(3), dy = R * 1.5, cells = [];
+  for (let r = -9; r <= 9; r++) for (let c = -7; c <= 7; c++) { const x = c * dx + (r & 1 ? dx / 2 : 0), z = -2 + r * dy; if (Math.abs(x) < 4.4 && z > ZF - ID + 1 && z < ZF - 0.8) cells.push([x, z]); }
+  const hex = new THREE.InstancedMesh(hexG, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(2.4), side: THREE.DoubleSide }), cells.length);
+  const mtx = new THREE.Matrix4(); cells.forEach(([x, z], i) => { mtx.makeTranslation(x, IH - 0.02, z); hex.setMatrixAt(i, mtx); }); scene.add(hex);
+  const frameM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(2.4) });
+  // reflective epoxy floor inside
+  const mirror = new Reflector(new THREE.PlaneGeometry(IW, ID), { textureWidth: small ? 512 : 1024, textureHeight: small ? 512 : 1024, color: 0x9a9a9a });
+  mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0.0, ZF - ID / 2); scene.add(mirror);
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(IW, ID), new THREE.MeshBasicMaterial({ color: 0x55575b, transparent: true, opacity: 0.72 }));
+  veil.rotation.x = -Math.PI / 2; veil.position.set(0, 0.004, ZF - ID / 2); scene.add(veil);
+  // wet road outside
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(70, 50), new THREE.MeshPhysicalMaterial({ color: 0x0b0d12, roughness: 0.22, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.1 }));
+  road.rotation.x = -Math.PI / 2; road.position.set(0, -0.005, ZF + 25.3); scene.add(road);
+  const lineM = new THREE.MeshBasicMaterial({ color: 0x8c8f96 });
+  for (let z = ZF + 2; z < ZF + 42; z += 3) box(0.1, 0.01, 1.4, -3.4, 0.002, z, lineM);
+  box(0.08, 0.01, 40, 3.6, 0.002, ZF + 22, lineM);
+  // streetlights
+  const pole = (x, z) => { box(0.12, 6, 0.12, x, 3, z, clad); box(1.4, 0.12, 0.3, x + (x < 0 ? 0.6 : -0.6), 6, z, clad); const head = box(0.5, 0.06, 0.22, x + (x < 0 ? 1.1 : -1.1), 5.92, z, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffc68a).multiplyScalar(2.2) })); const l = new THREE.PointLight(0xffb070, 30, 16, 1.6); l.position.set(head.position.x, 5.6, z); scene.add(l); };
+  pole(-7, ZF + 9); pole(8, ZF + 21); pole(-7, ZF + 30);
+  // wider facade: black cladding wings, LED strip under the roofline, glowing office windows
+  box(9, 6.2, 0.3, -(IW / 2 + 0.3 + 4.5), 3.1, ZF + 0.15, clad); box(9, 6.2, 0.3, IW / 2 + 0.3 + 4.5, 3.1, ZF + 0.15, clad);
+  box(IW + 0.6 + 18, 0.08, 0.1, 0, IH + 1.05, ZF + 0.36, new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffffff).multiplyScalar(2) }));
+  const win = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xdfe6ff).multiplyScalar(0.9) });
+  // night sky dome
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(60, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    vertexShader: "varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }",
+    fragmentShader: "varying vec3 vP; void main(){ float h = normalize(vP).y; vec3 c = mix(vec3(0.035,0.05,0.09), vec3(0.008,0.01,0.018), smoothstep(0.0, 0.6, h)); c += vec3(0.25,0.03,0.05) * exp(-pow(h*9.0,2.0)) * 0.25; gl_FragColor = vec4(c,1.); }" }));
+  scene.add(sky);
+  // rain outside
+  const RN = small ? 350 : 900, rainG = new THREE.BoxGeometry(0.008, 0.45, 0.008);
+  const rain = new THREE.InstancedMesh(rainG, new THREE.MeshBasicMaterial({ color: 0x9fb2d8, transparent: true, opacity: 0.35, depthWrite: false }), RN);
+  const drops = Array.from({ length: RN }, () => [THREE.MathUtils.randFloatSpread(30), Math.random() * 9, ZF + 0.8 + Math.random() * 30, 6 + Math.random() * 4]);
+  scene.add(rain);
+  // light: bay glow, ceiling fill, red rim
+  const bay = new THREE.PointLight(0xffffff, 13, 14, 1.4); bay.position.set(0, 3.6, -1.5); scene.add(bay);
+  const bay2 = new THREE.PointLight(0xffffff, 9, 12, 1.4); bay2.position.set(0, 3.6, -5); scene.add(bay2);
+  const spill = new THREE.SpotLight(0xffffff, 14, 14, 0.9, 1, 1.8); spill.position.set(0, 3.2, ZF - 1); spill.target.position.set(0, 0, ZF + 3); scene.add(spill, spill.target);
+  const redL = new THREE.PointLight(0xff2238, 1.2, 3.5, 2); redL.position.set(0, 3.4, ZF + 0.9); scene.add(redL);
+
+  /* ---- the car ---- */
+  const U = { uOff: { value: 0 }, uA: { value: -3 }, uB: { value: -3 }, uRaw: { value: new THREE.Color(0xf2f2f3) }, uFrom: { value: new THREE.Color(0xf6f6f7) }, uTo: { value: new THREE.Color(0xb3121c) }, uLine: { value: new THREE.Color(0xff2a3f) }, uOnA: { value: 0 }, uOnB: { value: 0 } };
+  const body = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25 });
+  body.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP;").replace("#include <project_vertex>", "#include <project_vertex>\nvLP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLP; uniform float uOff, uA, uB, uOnA, uOnB; uniform vec3 uRaw, uFrom, uTo, uLine;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\nfloat cz = vLP.z - uOff; float gA = 1.0 - smoothstep(uA - 0.05, uA + 0.05, cz);\nfloat gB = 1.0 - smoothstep(uB - 0.05, uB + 0.05, cz);\ndiffuseColor.rgb = mix(mix(uRaw, uFrom, gA), uTo, gB);")
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(0.62, roughnessFactor, gA);")
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(0.15, 1.0, gA);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat lA = exp(-pow((cz - uA) / 0.03, 2.0)) * uOnA; float lB = exp(-pow((cz - uB) / 0.03, 2.0)) * uOnB;\ntotalEmissiveRadiance += uLine * (lA + lB) * 3.0;");
+  };
+  const details = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, metalness: 0.9, roughness: 0.35 });   // black wheels
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.1, roughness: 0.03, transparent: true, opacity: 0.35, envMapIntensity: 1.6 });
+  const carG = new THREE.Group(); scene.add(carG);
+  const wheels = []; let edges = null, loaded = false, bodyScale = 1;
+  const tail = new THREE.PointLight(0xff1a2a, 0, 2.6, 2); tail.position.set(0, 0.7, 2.6); carG.add(tail);
+  const head = new THREE.SpotLight(0xfff4e6, 0, 16, 0.6, 0.95, 1.6); head.position.set(0, 0.7, -2.3); head.target.position.set(0, 0, -10); carG.add(head, head.target);
+
+  const draco = new DRACOLoader(); draco.setDecoderPath("js/draco/");
+  const loader = new GLTFLoader(); loader.setDRACOLoader(draco);
+  loader.load("models/ferrari.glb", (gltf) => {
+    const m = gltf.scene.children[0];
+    const b = m.getObjectByName("body"); b.material = body;
+    ["rim_fl", "rim_fr", "rim_rr", "rim_rl", "trim"].forEach((n) => { const o = m.getObjectByName(n); if (o) o.material = details; });
+    const g = m.getObjectByName("glass"); if (g) g.material = glass;
+    ["yellow_trim", "blue"].forEach((n) => { const o = m.getObjectByName(n); if (o) o.visible = false; });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0x151517, metalness: 0.6, roughness: 0.35 });
+    m.traverse((o) => { if (o.name === "centre") o.traverse((c) => { if (c.isMesh) c.material = capMat; }); });
+    ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"].forEach((n) => { const o = m.getObjectByName(n); if (o) wheels.push(o); });
+    // the sweep runs along the body's own length axis; find its local z range
+    carG.add(m); carG.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(b); U.zMin = bb.min.z - carG.position.z; U.zMax = bb.max.z - carG.position.z;
+    const eg = new THREE.Group(); const inv = new THREE.Matrix4().copy(carG.matrixWorld).invert();
+    b.traverse((o) => { if (!o.isMesh) return; const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 28), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 })); l.matrixAutoUpdate = false; l.matrix.multiplyMatrices(inv, o.matrixWorld); eg.add(l); });
+    edges = eg; carG.add(eg);
+    const ao = new THREE.Mesh(new THREE.PlaneGeometry(0.655 * 4, 1.3 * 4), new THREE.MeshBasicMaterial({ map: new THREE.TextureLoader().load("models/ferrari_ao.png"), blending: THREE.MultiplyBlending, toneMapped: false, transparent: true, premultipliedAlpha: true }));
+    ao.rotation.x = -Math.PI / 2; ao.position.y = 0.006; ao.renderOrder = 2; m.add(ao);
+    loaded = true; section.classList.add("is-live");
+  });
+
+  /* ---- the camera path ---- */
+  const KEYS = [
+    { t: 0.0, pos: [6.5, 2.6, 26.5], tgt: [0, 0.8, 15] },     // night, road, car far out
+    { t: 0.1, pos: [4.2, 1.5, 15.5], tgt: [0, 0.7, 8] },      // following the car to the door
+    { t: 0.2, pos: [1.4, 1.1, 8.4], tgt: [0, 2.1, -1.5] },    // through the neon door, looking up at the honeycomb
+    { t: 0.27, pos: [4.6, 1.45, -5.2], tgt: [0, 0.5, -0.2] }, // inside, parked, front three-quarter
+    { t: 0.38, pos: [3.1, 1.0, -3.7], tgt: [0, 0.5, -0.6] },  // clear PPF sweep
+    { t: 0.52, pos: [-5.4, 1.15, 0.4], tgt: [0, 0.5, 0] },    // side, colour sweep
+    { t: 0.62, pos: [-2.0, 0.85, -3.1], tgt: [-0.6, 0.5, -1.7] }, // close-up
+    { t: 0.71, pos: [2.9, 1.25, 0.8], tgt: [0.3, 0.95, 0.2] },   // tint
+    { t: 0.84, pos: [4.2, 3.4, -3.4], tgt: [0, 0.3, 0] },     // high three-quarter, panels
+    { t: 1.0, pos: [5.0, 1.4, -5.0], tgt: [0, 0.5, 0] },      // final hero shot
+  ];
+  const P = (a) => new THREE.Vector3(...a);
+  const posCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => P(k.pos)), false, "centripetal");
+  const tgtCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => P(k.tgt)), false, "centripetal");
+  const toU = (p) => { for (let i = 1; i < KEYS.length; i++) if (p <= KEYS[i].t) { const a = KEYS[i - 1], b = KEYS[i]; return (i - 1 + (p - a.t) / (b.t - a.t)) / (KEYS.length - 1); } return 1; };
+  const seg = (p, a, b) => THREE.MathUtils.clamp((p - a) / (b - a), 0, 1);
+  const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  let w = 0, h = 0;
+  function resize() { w = host.clientWidth; h = host.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, w < 760 ? 1.4 : 1.75)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w / h < 0.8 ? 50 : w / h < 1.2 ? 40 : 34; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(host); resize();
+
+  let target = 0, p = 0, mx = 0, my = 0, tmx = 0, tmy = 0, curStep = -1, intro = 0, lastZ = 15;
+  const onScroll = () => { const r = section.getBoundingClientRect(); target = THREE.MathUtils.clamp(-r.top / (section.offsetHeight - innerHeight), 0, 1); };
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  addEventListener("pointermove", (e) => { tmx = e.clientX / innerWidth - 0.5; tmy = e.clientY / innerHeight - 0.5; }, { passive: true });
+  const tp = new THREE.Vector3(), tt = new THREE.Vector3();
+  const narrowK = () => (camera.aspect < 0.8 ? 1.25 : 1);
+
+  function frame(dt, t) {
+    intro = Math.min(1, intro + dt / 1.6);
+    p += (target - p) * Math.min(1, dt * (reduce ? 20 : 4.5));
+    for (let i = 0; i < RN; i++) { const d = drops[i]; d[1] -= d[3] * dt; if (d[1] < 0) d[1] += 9; mtx.makeTranslation(d[0], d[1], d[2]); rain.setMatrixAt(i, mtx); }
+    rain.instanceMatrix.needsUpdate = true;
+    // car drives in: z 15 → 0 between p 0.02 and 0.25
+    const drive = easeIO(seg(p, 0.02, 0.25));
+    const z = THREE.MathUtils.lerp(15, 0, drive);
+    carG.position.z = z; U.uOff.value = z;
+    const dz = lastZ - z; lastZ = z; wheels.forEach((wh) => (wh.rotation.x -= dz / 0.34));
+    const moving = 1 - seg(p, 0.22, 0.27);
+    head.intensity = 9 * moving; tail.intensity = 1.6 * moving + 0.4;
+    // camera
+    const u = toU(p); posCurve.getPoint(u, tp); tgtCurve.getPoint(u, tt);
+    if (p < 0.27) { const f = 1 - seg(p, 0.0, 0.27); tt.z = THREE.MathUtils.lerp(tt.z, z + 0.4, 0.55 * f); } // keep the moving car framed
+    const k = narrowK();
+    mx += (tmx - mx) * Math.min(1, dt * 2.5); my += (tmy - my) * Math.min(1, dt * 2.5);
+    camera.position.set(tp.x * k + mx * 0.35, tp.y + (reduce ? 0 : Math.sin(t * 0.5) * 0.04) - my * 0.18, tp.z + (tp.z < 0 ? 0 : 0));
+    if (p >= 0.27 && k !== 1) camera.position.set(tp.x * k, tp.y * 1.05, tp.z * k);
+    camera.lookAt(tt);
+    // wrap sweeps along the body (local z, nose → tail)
+    const zA = U.zMin ?? -2.4, zB = U.zMax ?? 2.4;
+    const a = seg(p, 0.3, 0.44), bsw = seg(p, 0.46, 0.58);
+    U.uA.value = THREE.MathUtils.lerp(zA - 0.2, zB + 0.2, a); U.uOnA.value = a > 0 && a < 1 ? 1 : 0;
+    U.uB.value = THREE.MathUtils.lerp(zA - 0.2, zB + 0.2, bsw); U.uOnB.value = bsw > 0 && bsw < 1 ? 1 : 0;
+    glass.opacity = THREE.MathUtils.lerp(0.35, 0.9, seg(p, 0.66, 0.73));
+    if (edges) { const e = seg(p, 0.77, 0.83) * (1 - seg(p, 0.92, 0.97)); edges.children.forEach((l) => (l.material.opacity = e)); }
+    scene.environmentIntensity = 0.15 + 0.85 * ease(intro);
+    // copy + meters
+    const step = steps.reduce((acc, s, i) => (p >= +s.dataset.from ? i : acc), 0);
+    if (step !== curStep) { curStep = step; steps.forEach((s, i) => s.classList.toggle("is-on", i === step)); if (count) count.textContent = `0${step + 1} / 0${steps.length}`; }
+    if (rail) rail.style.transform = `scaleY(${p.toFixed(4)})`;
+    const prot = seg(p, 0.27, 0.97);
+    if (pct) pct.textContent = Math.round(prot * 100) + "%";
+    if (pbar) pbar.style.width = (prot * 100).toFixed(2) + "%";
+    renderer.render(scene, camera);
+  }
+  if (POSTER) { target = p = Number(new URLSearchParams(location.search).get("p") || 0); let n = 0; const loop = () => { frame(0.016, 1); if (loaded && ++n === 30) window.__posterReady = true; requestAnimationFrame(loop); }; loop(); return; }
+  runWhenVisible(host, frame);
 }

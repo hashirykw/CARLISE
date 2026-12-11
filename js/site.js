@@ -392,10 +392,13 @@ document.querySelectorAll("[data-scrub]").forEach((cv) => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const pick = (sel, kind) => document.querySelectorAll(sel).forEach((el, i) => { if (!el.closest(".cstory,.cine,.launch,.hero")) { el.setAttribute("data-rv", kind || ""); el.style.setProperty("--i", i % 6); } });
   pick(".sec-head .h2, .split .h2, .cta .h2", "line");
-  pick(".sec-head .lead, .range-row, .panel, .clip, .roll, .step, .custom > div, .mlist li, .faq details, .book-facts > div, .gauge, .partner, .layer-list li, .table tr, .dtable tbody tr, .chips, .look-head");
+  pick(".bc, .gb, .ask, .sec-head .lead, .range-row, .panel, .clip, .roll, .step, .custom > div, .mlist li, .faq details, .book-facts > div, .gauge, .partner, .layer-list li, .table tr, .dtable tbody tr, .chips, .look-head");
   pick(".cat-media figure, .lk, .layers-stage, .ba, .scrub-card, .story-media .fig, .split > .fig, .expo, .car-sec .car-host", "clip");
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
-  document.querySelectorAll("[data-rv]").forEach((el) => io.observe(el));
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; const t = e.target; (t.__rv || [t]).forEach((x) => x.classList.add("in")); io.unobserve(t); }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll("[data-rv]").forEach((el) => {
+    if (el.dataset.rv === "line") { const host = el.parentElement; (host.__rv = host.__rv || []).push(el); io.observe(host); } // clipped elements never report as visible; watch the parent
+    else io.observe(el);
+  });
   // light parallax on photos
   const par = [...document.querySelectorAll(".cat-media figure img, .lk img, .story-media .fig img, .collage img, .phero-fig img")];
   let tk = false;
@@ -432,3 +435,32 @@ document.querySelectorAll("[data-scrub]").forEach((cv) => {
   }
   addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read(); tick();
 })();
+
+/* ---------- pinned OEM process ---------- */
+(() => {
+  const sec = document.querySelector("[data-proc]"); if (!sec) return;
+  const pms = [...sec.querySelectorAll(".pm")], ps = [...sec.querySelectorAll(".ps")], num = sec.querySelector("[data-pnum]"), line = sec.querySelector("[data-pline]");
+  let cur = -1, tk = false;
+  const up = () => { tk = false; const r = sec.getBoundingClientRect(), p = Math.min(0.9999, Math.max(0, -r.top / (sec.offsetHeight - innerHeight))); const i = Math.floor(p * ps.length);
+    if (i !== cur) { cur = i; pms.forEach((m, j) => m.classList.toggle("is-on", j === i)); ps.forEach((s, j) => s.classList.toggle("is-on", j === i)); num.textContent = String(i + 1).padStart(2, "0"); }
+    line.style.transform = `scaleY(${p.toFixed(4)})`; };
+  addEventListener("scroll", () => { if (!tk) { tk = true; requestAnimationFrame(up); } }, { passive: true }); up();
+})();
+
+/* ---------- world map: legend, hover, route draw, counters ---------- */
+(() => {
+  const gb = document.querySelector(".gbento"); if (!gb) return;
+  const tpl = gb.querySelector("[data-legend-src]"), legend = gb.querySelector("[data-legend]");
+  if (tpl && legend) legend.innerHTML = tpl.innerHTML;
+  const hot = (id, v) => gb.querySelectorAll(`[data-pin="${id}"]`).forEach((el) => el.classList.toggle("is-hot", v));
+  gb.querySelectorAll("[data-pin]").forEach((el) => { el.addEventListener("mouseenter", () => hot(el.dataset.pin, true)); el.addEventListener("mouseleave", () => hot(el.dataset.pin, false)); });
+  const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); gb.classList.add("in");
+    gb.querySelectorAll("[data-count-to]").forEach((n) => { const to = +n.dataset.countTo, plain = n.hasAttribute("data-plain"), from = plain ? to - 18 : 0, t0 = performance.now();
+      const step = (t) => { const k = Math.min(1, (t - t0) / 1400), e2 = 1 - Math.pow(1 - k, 3); n.textContent = Math.round(from + (to - from) * e2); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
+  }, { threshold: 0.25 });
+  io.observe(gb);
+})();
+
+/* ---------- open the assistant from page buttons; prefill contact email ---------- */
+document.querySelectorAll("[data-open-bot]").forEach((b) => b.addEventListener("click", () => { const f = document.querySelector(".bot-fab"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }));
+(() => { const em = new URLSearchParams(location.search).get("email"), i = document.getElementById("f-email"); if (em && i && !i.value) i.value = em; })();

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (process.env.SITE_URL || "https://carlise.nexlyr.solutions").replace(/\/$/, "");
-const V = "7"; // bump to bust OG/CSS caches
+const V = "8"; // bump to bust OG/CSS caches
 
 const ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -140,6 +140,10 @@ function footer() {
   return `</main>
 <footer class="ftr">
   <div class="wrap">
+    <div class="ftr-cta">
+      <p class="ftr-st">Protect beyond <em>expectation.</em></p>
+      <div class="hero-cta" style="margin-top:0"><a class="btn btn--red" href="contact.html?topic=catalogue">Get the catalogue<svg><use href="#i-arrow"/></svg></a><a class="btn btn--ghost" href="wrap-studio.html">Open the Wrap Studio</a></div>
+    </div>
     <div class="ftr-top">
       <div class="ftr-brand">
         <img class="l-dark" src="img/logo-lockup-dark.webp" width="200" height="58" alt="Carlise Premium Car Film" loading="lazy">
@@ -160,7 +164,7 @@ function footer() {
         <li><a href="mailto:Guangdongcalise@gmail.com">Guangdongcalise@gmail.com</a></li><li><a href="tel:+8613925829220">+86 139 2582 9220</a></li><li><a href="contact.html">Qingyuan, Guangdong, China</a></li></ul></div>
     </div>
     <span class="ftr-big" aria-hidden="true">CARLISE</span>
-    <div class="ftr-legal"><span>© <span data-year>2026</span> Guangdong Carlise Automotive Technology Co., Ltd.</span><span>3D car model: “458 Italia” by vicent091036, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span><span><a href="#" data-cookie-open>Cookie settings</a></span></div>
+    <div class="ftr-legal"><a class="totop" href="#main" aria-label="Back to top"><svg width="14" height="14" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg>Back to top</a><span>© <span data-year>2026</span> Guangdong Carlise Automotive Technology Co., Ltd.</span><span>3D car model: “458 Italia” by vicent091036, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span><span><a href="#" data-cookie-open>Cookie settings</a></span></div>
   </div>
   <div class="made"><i aria-hidden="true"></i><span>Concept website designed and developed by <a href="https://www.instagram.com/nexlyr.solution" target="_blank" rel="noopener">Nexlyr Solutions</a>, Karachi</span></div>
 </footer>
@@ -229,12 +233,25 @@ const CARUI = (full) => `<div class="car-ui" data-car-ui>
   <div class="car-row"><span class="lbl">View</span><div class="seg" role="group" aria-label="Camera view"><button type="button" data-car-view="front" aria-pressed="true">Front</button><button type="button" data-car-view="side" aria-pressed="false">Side</button><button type="button" data-car-view="rear" aria-pressed="false">Rear</button><button type="button" data-car-view="top" aria-pressed="false">Top</button></div></div>` : ""}
 </div>`;
 
+
+import { existsSync } from "node:fs";
+const WM = existsSync(join(ROOT, "src/worldmap.json")) ? JSON.parse(readFileSync(join(ROOT, "src/worldmap.json"), "utf8")) : null;
+function worldMap() {
+  if (!WM) return "";
+  const inner = WM.svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+  const hq = WM.pins.find((p) => p.id === "hq");
+  const routes = WM.pins.filter((p) => p.id !== "hq").map((p, i) => { const mx = (hq.x + p.x) / 2, my = Math.min(hq.y, p.y) - Math.abs(hq.x - p.x) * 0.28; return `<path class="wm-route" d="M${hq.x} ${hq.y} Q${mx.toFixed(1)} ${my.toFixed(1)} ${p.x} ${p.y}" style="--d:${i * 0.25}s" pathLength="1"/>`; }).join("");
+  const pins = WM.pins.map((p) => `<g class="wm-pin${p.id === "hq" ? " wm-pin--hq" : ""}" data-pin="${p.id}" transform="translate(${p.x} ${p.y})"><circle class="wm-ring" r="1.6"/><circle class="wm-dot" r="${p.id === "hq" ? 0.95 : 0.7}"/><text x="${p.id === "nbo" || p.id === "bkk" ? 1.6 : 1.4}" y="${p.id === "irq" ? -1.2 : p.id === "sh" ? -0.9 : 0.6}">${p.name}</text></g>`).join("");
+  const legend = WM.pins.map((p) => `<li data-pin="${p.id}"><i></i><b>${p.name}</b><span>${p.note}</span></li>`).join("");
+  return `<svg class="wmap" viewBox="56 10 76 40" role="img" aria-label="Map of Carlise markets: Qingyuan factory, Shanghai, Dubai, Riyadh, Iraq, Nairobi and Bangkok"><g class="wm-dots">${inner}</g><g class="wm-routes">${routes}</g><g class="wm-pins">${pins}</g></svg><template data-legend-src>${legend}</template>`;
+}
+
 const pagesDir = join(ROOT, "src/pages");
 const urls = [];
 for (const f of readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   const src = readFileSync(join(pagesDir, f), "utf8");
   const m = JSON.parse(src.match(/^<!--(\{.*?\})-->/s)[1]);
-  const body = src.replace(/^<!--\{.*?\}-->\s*/s, "").replace("<!--@swatches-->", SWATCHES).replace("<!--@lab-->", LAB).replace("<!--@chips-->", CHIPS).replace("<!--@carui-full-->", CARUI(true)).replace("<!--@carui-->", CARUI(false));
+  const body = src.replace(/^<!--\{.*?\}-->\s*/s, "").replace("<!--@swatches-->", SWATCHES).replace("<!--@lab-->", LAB).replace("<!--@chips-->", CHIPS).replace("<!--@carui-full-->", CARUI(true)).replace("<!--@carui-->", CARUI(false)).replace("<!--@worldmap-->", worldMap());
   const html = head(m) + "\n" + header(m.active, m.cine) + "\n" + body + "\n" + footer() + scripts(m.scripts);
   writeFileSync(join(ROOT, f), html);
   if (!m.noindex) urls.push(SITE + (m.path || "/"));

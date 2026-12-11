@@ -9,6 +9,11 @@
     "build": "rm -rf js/3d && npm run build:3d && npm run build:pages",
     "serve": "npx serve ."
   },
-  "dependencies": { "three": "^0.187.0" },
-  "devDependencies": { "esbuild": "^0.28.2" }
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "dotted-map": "^3.1.0",
+    "esbuild": "^0.28.2"
+  }
 }
