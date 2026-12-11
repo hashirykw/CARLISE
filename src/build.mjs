@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (process.env.SITE_URL || "https://carlise.nexlyr.solutions").replace(/\/$/, "");
-const V = "5"; // bump to bust OG/CSS caches
+const V = "7"; // bump to bust OG/CSS caches
 
 const ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -107,7 +107,7 @@ const ORG = {
   makesOffer: ["Paint protection film", "Colour PPF", "Vinyl wrap film", "Window tint film", "Architectural window film"].map((n) => ({ "@type": "Offer", itemOffered: { "@type": "Product", name: n, brand: "Carlise" } })),
 };
 
-function header(active) {
+function header(active, cine) {
   const link = ([id, href, label, menu]) => {
     const cur = id === active ? ' aria-current="page"' : "";
     if (menu) return `<li><a class="nav-a" href="${href}"${cur} data-menu-btn aria-expanded="false" aria-controls="m-films">${label}<svg><use href="#i-down"/></svg></a><div class="menu glass" id="m-films" role="menu">${FILM_MENU}</div></li>`;
@@ -116,7 +116,7 @@ function header(active) {
   const L = NAV.filter(([id]) => ["films", "studio", "oem"].includes(id)).map(link).join("");
   const Rt = NAV.filter(([id]) => ["factory", "contact"].includes(id)).map(link).join("");
   const mlinks = NAV.map(([id, href, label]) => `<a href="${href}"${id === active ? ' aria-current="page"' : ""}>${label}<svg width="14" height="14"><use href="#i-right"/></svg></a>`).join("");
-  return `<body class="${active === "home" ? "is-home" : ""}">
+  return `<body class="${active === "home" ? "is-home" : cine ? "has-cine" : ""}">
 ${ICONS}
 <a class="skip" href="#main">Skip to content</a>
 <div class="nx" id="nx" role="note"><span class="nx-dot" aria-hidden="true"></span><span><span class="nx-hide-s">Concept website for Carlise, </span>designed and built by <b>Nexlyr Solutions</b></span><a href="https://www.instagram.com/nexlyr.solution" target="_blank" rel="noopener">Work with us</a><button type="button" aria-label="Hide this bar" data-nx-close><svg width="14" height="14"><use href="#i-x"/></svg></button></div>
@@ -235,7 +235,7 @@ for (const f of readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
   const src = readFileSync(join(pagesDir, f), "utf8");
   const m = JSON.parse(src.match(/^<!--(\{.*?\})-->/s)[1]);
   const body = src.replace(/^<!--\{.*?\}-->\s*/s, "").replace("<!--@swatches-->", SWATCHES).replace("<!--@lab-->", LAB).replace("<!--@chips-->", CHIPS).replace("<!--@carui-full-->", CARUI(true)).replace("<!--@carui-->", CARUI(false));
-  const html = head(m) + "\n" + header(m.active) + "\n" + body + "\n" + footer() + scripts(m.scripts);
+  const html = head(m) + "\n" + header(m.active, m.cine) + "\n" + body + "\n" + footer() + scripts(m.scripts);
   writeFileSync(join(ROOT, f), html);
   if (!m.noindex) urls.push(SITE + (m.path || "/"));
   console.log("built", f);

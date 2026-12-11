@@ -350,3 +350,85 @@
   addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
   addEventListener("resize", update); update();
 })();
+
+/* ---------- before / after slider ---------- */
+document.querySelectorAll("[data-ba]").forEach((ba) => {
+  const r = ba.querySelector(".ba-range");
+  const set = (v) => ba.style.setProperty("--x", v + "%");
+  r.addEventListener("input", () => set(r.value));
+  // gentle hint on first view
+  const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); if (matchMedia("(prefers-reduced-motion: reduce)").matches) return; let t0; const run = (t) => { t0 ??= t; const k = (t - t0) / 1600; if (k > 1 || r.dataset.touched) return; const v = 50 + Math.sin(k * Math.PI * 2) * 18; set(v); r.value = v; requestAnimationFrame(run); }; requestAnimationFrame(run); }, { threshold: 0.6 });
+  io.observe(ba); r.addEventListener("pointerdown", () => (r.dataset.touched = 1));
+});
+
+/* ---------- scroll-scrubbed image sequences ---------- */
+document.querySelectorAll("[data-scrub]").forEach((cv) => {
+  const base = cv.dataset.scrub, n = +cv.dataset.frames, ctx = cv.getContext("2d"), imgs = new Array(n);
+  const host = cv.closest(".pinscrub") || cv.closest(".sec") || cv.parentElement;
+  const card = cv.parentElement; let last = -1, started = false;
+  const load = (i) => { if (imgs[i]) return imgs[i]; const im = new Image(); im.decoding = "async"; im.src = `${base}${String(i + 1).padStart(3, "0")}.webp`; imgs[i] = im; return im; };
+  function draw(i) {
+    const im = load(i); if (!im.complete || !im.naturalWidth) { im.onload = () => { if (i === last) draw(i); }; return; }
+    const W = cv.clientWidth * Math.min(devicePixelRatio, 2), H = cv.clientHeight * Math.min(devicePixelRatio, 2);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const s = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * s, h = im.naturalHeight * s;
+    ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); card.classList.add("is-live");
+  }
+  function update() {
+    const r = host.getBoundingClientRect(), pinned = host.classList.contains("pinscrub");
+    const p = pinned ? -r.top / (host.offsetHeight - innerHeight) : 1 - (r.bottom) / (innerHeight + r.height);
+    const i = Math.round(Math.min(1, Math.max(0, p)) * (n - 1));
+    if (i !== last) { last = i; draw(i); }
+  }
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !started) { started = true; for (let i = 0; i < n; i += 1) setTimeout(() => load(i), i * 25); }
+  }, { rootMargin: "600px" }).observe(host);
+  let tk = false; addEventListener("scroll", () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; update(); }); } }, { passive: true });
+  addEventListener("resize", () => { last = -1; update(); });
+});
+
+/* ---------- reveals and parallax on every page ---------- */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const pick = (sel, kind) => document.querySelectorAll(sel).forEach((el, i) => { if (!el.closest(".cstory,.cine,.launch,.hero")) { el.setAttribute("data-rv", kind || ""); el.style.setProperty("--i", i % 6); } });
+  pick(".sec-head .h2, .split .h2, .cta .h2", "line");
+  pick(".sec-head .lead, .range-row, .panel, .clip, .roll, .step, .custom > div, .mlist li, .faq details, .book-facts > div, .gauge, .partner, .layer-list li, .table tr, .dtable tbody tr, .chips, .look-head");
+  pick(".cat-media figure, .lk, .layers-stage, .ba, .scrub-card, .story-media .fig, .split > .fig, .expo, .car-sec .car-host", "clip");
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+  document.querySelectorAll("[data-rv]").forEach((el) => io.observe(el));
+  // light parallax on photos
+  const par = [...document.querySelectorAll(".cat-media figure img, .lk img, .story-media .fig img, .collage img, .phero-fig img")];
+  let tk = false;
+  const run = () => { tk = false; const vh = innerHeight; for (const im of par) { const r = im.parentElement.getBoundingClientRect(); if (r.bottom < 0 || r.top > vh) continue; const k = (r.top + r.height / 2 - vh / 2) / vh; im.style.transform = `translateY(${(k * -6).toFixed(2)}%) scale(1.12)`; } };
+  addEventListener("scroll", () => { if (!tk) { tk = true; requestAnimationFrame(run); } }, { passive: true }); run();
+})();
+
+/* ---------- photo film hero: continuous push-in + dissolves ---------- */
+(() => {
+  const sec = document.querySelector("[data-pfilm]"); if (!sec) return;
+  const frames = [...sec.querySelectorAll(".pf")], imgs = frames.map((f) => f.querySelector("img"));
+  const copies = [...sec.querySelectorAll(".pf-copy")], ticks = [...sec.querySelectorAll(".pf-ticks i")], count = sec.querySelector("[data-pf-count]");
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N = frames.length; let target = 0, p = 0, cur = -1, raf = 0;
+  const read = () => { const r = sec.getBoundingClientRect(); target = Math.min(1, Math.max(0, -r.top / (sec.offsetHeight - innerHeight))); if (!raf) raf = requestAnimationFrame(tick); };
+  function tick() {
+    raf = 0; p += (target - p) * (reduce ? 1 : 0.14); if (Math.abs(target - p) > 0.0004) raf = requestAnimationFrame(tick);
+    const x = p * N, i = Math.min(N - 1, Math.floor(x)), t = x - i;           // shot i, local progress t
+    const fade = 0.32;                                                          // last 32% of each shot dissolves into the next
+    frames.forEach((f, j) => {
+      let o = 0;
+      if (j === i) o = i === N - 1 ? 1 : 1 - Math.max(0, (t - (1 - fade)) / fade);
+      else if (j === i + 1) o = Math.max(0, (t - (1 - fade)) / fade);
+      f.style.opacity = o.toFixed(3);
+      if (o > 0) {
+        const local = j === i ? t : t - 1;                                     // keeps pushing in across the dissolve
+        const s = 1.04 + (local + 0.35) * 0.16;
+        imgs[j].style.transform = `scale(${s.toFixed(4)}) translate3d(0,${(-local * 1.2).toFixed(2)}%,0)`;
+      }
+    });
+    const step = copies.reduce((a, c, k) => (p >= +c.dataset.from ? k : a), 0);
+    if (step !== cur) { cur = step; copies.forEach((c, k) => c.classList.toggle("is-on", k === step)); count.textContent = `0${Math.min(N, step + 1)} / 0${N}`; }
+    ticks.forEach((tk, k) => tk.style.setProperty("--f", Math.min(1, Math.max(0, x - k)).toFixed(3)));
+  }
+  addEventListener("scroll", read, { passive: true }); addEventListener("resize", read); read(); tick();
+})();

@@ -69,7 +69,7 @@ function hero(stage) {
   /* roll */
   const R = 0.4, H = 2.15, r0 = 0.12;
   const roll = new THREE.Group(); const pivot = new THREE.Group(); pivot.add(roll); scene.add(pivot);
-  const filmMat = new THREE.MeshPhysicalMaterial({ color: lin(colors[0].hex), metalness: colors[0].metal, roughness: colors[0].rough, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7, iridescenceIOR: 1.8, iridescenceThicknessRange: [220, 820], side: THREE.DoubleSide });
+  const filmMat = new THREE.MeshPhysicalMaterial({ color: lin(colors[0].hex), metalness: colors[0].metal, roughness: colors[0].rough, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7, iridescenceIOR: 1.8, iridescenceThicknessMinimum: 220, iridescenceThicknessMaximum: 820, side: THREE.DoubleSide });
   const outer = new THREE.Mesh(new THREE.CylinderGeometry(R, R, H, 128, 1, true), filmMat); roll.add(outer);
   // end caps: concentric film layers
   const capC = document.createElement("canvas"); capC.width = capC.height = 512; const cg = capC.getContext("2d");
@@ -220,7 +220,7 @@ function layers(host) {
   const adhTex = new THREE.CanvasTexture(ac); adhTex.wrapS = adhTex.wrapT = THREE.RepeatWrapping; adhTex.repeat.set(3, 2);
 
   const mats = [
-    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: 0.08, roughness: 0.03, ior: 1.5, iridescence: 0.55, iridescenceIOR: 1.4, iridescenceThicknessRange: [200, 500], clearcoat: 1, clearcoatRoughness: 0.02, transparent: true }),
+    new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 1, thickness: 0.08, roughness: 0.03, ior: 1.5, iridescence: 0.55, iridescenceIOR: 1.4, iridescenceThicknessMinimum: 200, iridescenceThicknessMaximum: 500, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true }),
     new THREE.MeshPhysicalMaterial({ color: 0xe9f1f6, transmission: 0.96, thickness: 0.35, roughness: 0.06, ior: 1.52, attenuationColor: new THREE.Color(0xc9dde8), attenuationDistance: 1.2, transparent: true }),
     new THREE.MeshPhysicalMaterial({ color: 0xf2efe6, map: adhTex, transmission: 0.55, thickness: 0.1, roughness: 0.55, transparent: true }),
     new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: linerTex, roughness: 0.42, clearcoat: 0.4 }),
@@ -287,9 +287,10 @@ function layers(host) {
 /* =========================================================
    FORGE HERO: photo cards flying out of the dark toward you
    ========================================================= */
-function cardTunnel(host) {
-  const IMGS = ["car-red-profile", "car-headlight", "car-nardo-rear", "car-purple-wheel", "car-chameleon", "car-topdown", "roll-ferrari-red", "tint-windows", "ppf-install", "roll-chameleon", "swatch-books", "roll-sapphire-blue", "arch-tower", "roll-champagne-gold", "colour-wall", "hero-trio"];
+function cardTunnel(host, custom) {
+  const IMGS = custom || ["car-red-profile", "car-headlight", "car-nardo-rear", "car-purple-wheel", "car-chameleon", "car-topdown", "roll-ferrari-red", "tint-windows", "ppf-install", "roll-chameleon", "swatch-books", "roll-sapphire-blue", "arch-tower", "roll-champagne-gold", "colour-wall", "hero-trio"];
   const small = innerWidth < 760;
+  const CL = host.dataset.clear ? host.dataset.clear.split(",").map(Number) : (small ? [0.8, -0.12, 0.66] : [0.42, -0.12, 0.66]);
   const renderer = makeRenderer(host);
   renderer.toneMapping = THREE.NoToneMapping;
   const scene = new THREE.Scene();
@@ -320,7 +321,7 @@ function cardTunnel(host) {
   const golden = 2.399963;
   for (let i = 0; i < N; i++) {
     const name = IMGS[i % IMGS.length];
-    const portrait = /roll-|wheel|chameleon|tint|ppf|arch|swatch|colour-wall/.test(name);
+    const portrait = /roll-|wheel|chameleon|tint|ppf|arch|swatch|colour-wall|kitty|booth|factory|puncture|steel|expo|iraq/.test(name);
     const asp = portrait ? 0.78 : 1.6;
     const h = portrait ? 1.55 : 1.05;
     const mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, extensions: { derivatives: true },
@@ -372,8 +373,8 @@ function cardTunnel(host) {
       const fadeOut = THREE.MathUtils.smoothstep(u.z, -0.4, NEAR);
       // keep the headline clear: fade cards whose screen position crosses the text block
       c.updateMatrixWorld(); _v.setFromMatrixPosition(c.matrixWorld).project(camera);
-      const bx = small ? 0.8 : 0.42, dx = Math.max(0, Math.abs(_v.x) - bx), dy = Math.max(0, _v.y - 0.66, -0.12 - _v.y);
-      const clear = 0.06 + 0.94 * THREE.MathUtils.smoothstep(Math.hypot(dx, dy), 0, 0.2);
+      const dx = Math.max(0, Math.abs(_v.x) - CL[0]), dy = Math.max(0, _v.y - CL[2], CL[1] - _v.y);
+      const clear = (0.06 + 0.94 * THREE.MathUtils.smoothstep(Math.hypot(dx, dy), 0, 0.2)) * (Math.abs(_v.x) < 0.32 && _v.y > 0.68 ? 0.08 : 1);
       const o = (1 - fadeIn) * (1 - fadeOut) * clear;
       c.material.uniforms.uO.value = o * Math.min(1, age / 0.6);
       c.material.uniforms.uB.value = u.border * 0.9;
@@ -402,6 +403,9 @@ function boot() {
   if (stage && (!want || want === "hero")) hero(stage);
   const tunnel = document.getElementById("tunnel");
   if (tunnel && (!want || want === "tunnel")) cardTunnel(tunnel);
+  const storyHost = document.getElementById("story-stage");
+  if (storyHost && (!want || want === "story")) import("./car.js").then((m) => m.carStory(storyHost)).catch((e) => console.warn("3D story unavailable", e));
+  document.querySelectorAll("[data-tunnel]").forEach((h) => { if (!want || want === "tunnel") cardTunnel(h, h.dataset.tunnel ? h.dataset.tunnel.split(",") : undefined); });
   document.querySelectorAll("[data-car]").forEach((host) => {
     if (want && want !== "car") return;
     const go = () => import("./car.js").then((m) => m.car(host)).catch((e) => console.warn("3D car unavailable", e));
