@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://carlise.nexlyr.solutions/sitemap.xml
