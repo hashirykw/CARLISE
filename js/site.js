@@ -318,3 +318,35 @@
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
   addEventListener("resize", update); update();
 })();
+
+/* ---------- spec launch counter (scroll-driven) ---------- */
+(() => {
+  const sec = document.querySelector(".launch"); if (!sec) return;
+  const S = [
+    { label: "(01) Clear TPU", num: 7.5, dec: 1, unit: "mil", key: "Film thickness", red: "6, 8 and 10 mil on request" },
+    { label: "(02) Warranty", num: 10, dec: 0, unit: "yrs", key: "Clear PPF warranty", red: "Non-yellowing, self-healing" },
+    { label: "(03) Colour PPF", num: 15, dec: 0, unit: "m", key: "Roll length", red: "1.52 m wide, ships from 1 roll" },
+    { label: "(04) Export", num: 50, dec: 0, unit: "+", key: "Countries supplied", red: "DDP to USA, EU, ME and SEA" },
+  ];
+  const q = (s) => sec.querySelector(s);
+  const el = { label: q("[data-l-label]"), num: q("[data-l-num]"), unit: q("[data-l-unit]"), key: q("[data-l-key]"), red: q("[data-l-red]"), bar: q("[data-l-bar]"), step: q("[data-l-step]") };
+  const bgs = [...sec.querySelectorAll(".lb")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let cur = -1, tick = false;
+  const ease = (t) => 1 - Math.pow(1 - t, 3);
+  function update() {
+    tick = false;
+    const r = sec.getBoundingClientRect(), total = sec.offsetHeight - innerHeight;
+    const p = Math.min(0.9999, Math.max(0, -r.top / total));
+    const i = Math.floor(p * S.length), local = p * S.length - i, s = S[i];
+    if (i !== cur) {
+      cur = i; el.label.textContent = s.label; el.unit.textContent = s.unit; el.key.textContent = s.key; el.red.textContent = s.red;
+      el.step.textContent = `0${i + 1} / 0${S.length}`; bgs.forEach((b, j) => b.classList.toggle("is-on", j === i));
+    }
+    const k = reduce ? 1 : ease(Math.min(1, local / 0.55));
+    el.num.textContent = (s.num * k).toFixed(s.dec);
+    el.bar.style.width = (p * 100).toFixed(2) + "%";
+  }
+  addEventListener("scroll", () => { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener("resize", update); update();
+})();
