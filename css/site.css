@@ -781,3 +781,15 @@ form.is-sent + .form-ok{display:block}
 .story-frame::after{background:radial-gradient(46% 42% at 50% 50%,rgb(0 0 0 / .55),transparent 100%),radial-gradient(70% 70% at 50% 50%,transparent 30%,rgb(0 0 0 / .6) 100%),linear-gradient(180deg,rgb(0 0 0 / .25),transparent 40%,rgb(0 0 0 / .5))}
 .story-t{text-shadow:0 2px 30px rgb(0 0 0 / .45)}
 @media (max-width:760px){.story-dots{right:auto;left:50%;top:auto;bottom:calc(var(--gut) + 34px);translate:-50% 0;grid-auto-flow:column}.ch img{object-position:center}}
+
+/* 3D card tunnel hero */
+.fhero-3d{position:absolute;inset:0;z-index:-1}
+.fhero-3d canvas{width:100%!important;height:100%!important;display:block}
+.fhero.is-3d .fhero-media img{opacity:0!important;transition:opacity 1.4s var(--ease)}
+.fhero.is-3d::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(38% 34% at 50% 40%,rgb(0 0 0 / .78),transparent 100%)}
+.fhero-t{text-shadow:0 4px 40px rgb(0 0 0 / .6)}
+/* keep the nav light while it floats over the dark home hero */
+.is-home .hdr:not(.is-scrolled){--ink:#ECECEE;--ink-2:#A6A7AE;--ink-3:#6E6F77;--line:rgb(255 255 255 / .08);--line-2:rgb(255 255 255 / .14);--glass-hi:rgb(255 255 255 / .06);--bg-3:#141417}
+.is-home .hdr:not(.is-scrolled) .brand .l-dark{display:block}
+.is-home .hdr:not(.is-scrolled) .brand .l-light{display:none}
+.is-home .hdr:not(.is-scrolled) .burger{color:#ECECEE}

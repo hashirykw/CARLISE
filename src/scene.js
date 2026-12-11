@@ -283,6 +283,115 @@ function layers(host) {
   requestAnimationFrame(() => host.classList.add("is-live"));
 }
 
+
+/* =========================================================
+   FORGE HERO: photo cards flying out of the dark toward you
+   ========================================================= */
+function cardTunnel(host) {
+  const IMGS = ["car-red-profile", "car-headlight", "car-nardo-rear", "car-purple-wheel", "car-chameleon", "car-topdown", "roll-ferrari-red", "tint-windows", "ppf-install", "roll-chameleon", "swatch-books", "roll-sapphire-blue", "arch-tower", "roll-champagne-gold", "colour-wall", "hero-trio"];
+  const small = innerWidth < 760;
+  const renderer = makeRenderer(host);
+  renderer.toneMapping = THREE.NoToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
+  const loader = new THREE.TextureLoader();
+  const FAR = 46, NEAR = 1.2;
+
+  const vs = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`;
+  const fs = `uniform sampler2D map; uniform float uO, uA, uImgA, uR, uB; varying vec2 vUv;
+    float sdBox(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q,0.)) + min(max(q.x,q.y),0.) - r; }
+    void main(){
+      vec2 p = (vUv - .5) * vec2(uA, 1.);
+      float d = sdBox(p, vec2(uA, 1.) * .5, uR);
+      float aa = fwidth(d);
+      float a = 1. - smoothstep(-aa, aa, d);
+      // cover-fit the image inside the card
+      vec2 uv = vUv; float ca = uA / uImgA;
+      if (ca > 1.) uv.y = (uv.y - .5) / ca + .5; else uv.x = (uv.x - .5) * ca + .5;
+      vec3 c = texture2D(map, uv).rgb;
+      float edge = 1. - smoothstep(0., aa * 2.5, abs(d + .004));
+      c = mix(c, vec3(.89,.15,.23), edge * uB);
+      gl_FragColor = vec4(c, a * uO);
+      #include <colorspace_fragment>
+    }`;
+
+  const cards = [];
+  const N = small ? 13 : 22;
+  const golden = 2.399963;
+  for (let i = 0; i < N; i++) {
+    const name = IMGS[i % IMGS.length];
+    const portrait = /roll-|wheel|chameleon|tint|ppf|arch|swatch|colour-wall/.test(name);
+    const asp = portrait ? 0.78 : 1.6;
+    const h = portrait ? 1.55 : 1.05;
+    const mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthWrite: false, extensions: { derivatives: true },
+      uniforms: { map: { value: null }, uO: { value: 0 }, uA: { value: asp }, uImgA: { value: asp }, uR: { value: 0.045 }, uB: { value: 0 } } });
+    loader.load(`img/${name}.webp`, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; mat.uniforms.map.value = t; mat.uniforms.uImgA.value = t.image.width / t.image.height; });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(h * asp, h), mat);
+    const ang = i * golden + 0.6, rad = (small ? 1.9 : 3.05) + (i % 3) * (small ? 0.32 : 0.6);
+    m.userData = { ang, rad, z: -NEAR - (i / N) * (FAR - NEAR), spin: (Math.random() - 0.5) * 0.25, ry: (Math.random() - 0.5) * 0.4, border: i % 4 === 0 ? 1 : 0 };
+    m.userData.drift = Math.random() * Math.PI * 2;
+    scene.add(m); cards.push(m);
+  }
+
+  // red neon speed streaks
+  const streakGeo = new THREE.BoxGeometry(0.012, 0.012, 3.2);
+  const streaks = [];
+  for (let i = 0; i < (small ? 26 : 46); i++) {
+    const m = new THREE.Mesh(streakGeo, new THREE.MeshBasicMaterial({ color: i % 5 === 0 ? 0xffffff : 0xff2238, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const a = Math.random() * Math.PI * 2, r = 1.2 + Math.random() * 5;
+    m.position.set(Math.cos(a) * r, Math.sin(a) * r * 0.62, -Math.random() * FAR);
+    m.userData.v = 0.6 + Math.random() * 0.8; scene.add(m); streaks.push(m);
+  }
+
+  let w = 0, h = 0;
+  function resize() { w = host.clientWidth; h = host.clientHeight; renderer.setPixelRatio(Math.min(devicePixelRatio, w < 760 ? 1.5 : 2)); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  new ResizeObserver(resize).observe(host); resize();
+
+  const _v = new THREE.Vector3();
+  let mx = 0, my = 0, tmx = 0, tmy = 0, scrollBoost = 0, t0 = performance.now();
+  addEventListener("pointermove", (e) => { tmx = e.clientX / innerWidth - 0.5; tmy = e.clientY / innerHeight - 0.5; }, { passive: true });
+  addEventListener("deviceorientation", (e) => { if (e.gamma == null) return; tmx = Math.max(-0.5, Math.min(0.5, e.gamma / 60)); tmy = Math.max(-0.5, Math.min(0.5, (e.beta - 40) / 80)); }, { passive: true });
+  const onScroll = () => { const r = host.getBoundingClientRect(); scrollBoost = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height))); };
+  addEventListener("scroll", onScroll, { passive: true });
+
+  function frame(dt, t) {
+    const age = (performance.now() - t0) / 1000;
+    const intro = reduce ? 0 : Math.max(0, 1 - age / 2.4);          // burst toward the viewer on load
+    const speed = (reduce ? 0.4 : 2.1) + intro * intro * 26 + scrollBoost * 16;
+    mx += (tmx - mx) * Math.min(1, dt * 3); my += (tmy - my) * Math.min(1, dt * 3);
+    camera.position.set(mx * 0.9, -my * 0.55, 0);
+    camera.rotation.set(my * 0.06, -mx * 0.1, mx * 0.03);
+    for (const c of cards) {
+      const u = c.userData;
+      u.z += speed * dt;
+      if (u.z > NEAR) { u.z -= FAR; u.ang += 1.3; }
+      const sway = Math.sin(t * 0.4 + u.drift) * 0.12;
+      c.position.set(Math.cos(u.ang + sway * 0.2) * u.rad, Math.sin(u.ang + sway * 0.2) * u.rad * (small ? 0.95 : 0.66), u.z);
+      c.rotation.set(Math.sin(u.ang) * 0.12, u.ry - Math.cos(u.ang) * 0.35, u.spin + sway * 0.1);
+      const fadeIn = THREE.MathUtils.smoothstep(-u.z, FAR * 0.42, FAR * 0.85);
+      const fadeOut = THREE.MathUtils.smoothstep(u.z, -0.4, NEAR);
+      // keep the headline clear: fade cards whose screen position crosses the text block
+      c.updateMatrixWorld(); _v.setFromMatrixPosition(c.matrixWorld).project(camera);
+      const bx = small ? 0.8 : 0.42, dx = Math.max(0, Math.abs(_v.x) - bx), dy = Math.max(0, _v.y - 0.66, -0.12 - _v.y);
+      const clear = 0.06 + 0.94 * THREE.MathUtils.smoothstep(Math.hypot(dx, dy), 0, 0.2);
+      const o = (1 - fadeIn) * (1 - fadeOut) * clear;
+      c.material.uniforms.uO.value = o * Math.min(1, age / 0.6);
+      c.material.uniforms.uB.value = u.border * 0.9;
+    }
+    for (const s of streaks) {
+      s.position.z += speed * s.userData.v * 2.4 * dt;
+      if (s.position.z > 2) s.position.z -= FAR;
+      const k = THREE.MathUtils.smoothstep(-s.position.z, FAR * 0.2, FAR) ;
+      s.material.opacity = (1 - k) * (0.25 + intro * 0.6 + scrollBoost * 0.4);
+      s.scale.z = 1 + intro * 3 + scrollBoost * 2.5;
+    }
+    renderer.render(scene, camera);
+  }
+  if (POSTER) { let n = 0; t0 = performance.now() - 5000; const loop = () => { frame(0.016, 3); if (++n === 40) window.__posterReady = true; requestAnimationFrame(loop); }; loop(); return; }
+  runWhenVisible(host, frame);
+  requestAnimationFrame(() => host.closest(".fhero")?.classList.add("is-3d"));
+}
+
 /* ---------- boot ---------- */
 function boot() {
   const stage = document.getElementById("stage");
@@ -291,6 +400,8 @@ function boot() {
   const ok = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
   if (!ok || ((reduce || lowPower) && !POSTER)) return; // posters stay
   if (stage && (!want || want === "hero")) hero(stage);
+  const tunnel = document.getElementById("tunnel");
+  if (tunnel && (!want || want === "tunnel")) cardTunnel(tunnel);
   document.querySelectorAll("[data-car]").forEach((host) => {
     if (want && want !== "car") return;
     const go = () => import("./car.js").then((m) => m.car(host)).catch((e) => console.warn("3D car unavailable", e));

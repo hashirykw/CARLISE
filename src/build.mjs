@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (process.env.SITE_URL || "https://carlise.nexlyr.solutions").replace(/\/$/, "");
-const V = "4"; // bump to bust OG/CSS caches
+const V = "5"; // bump to bust OG/CSS caches
 
 const ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
