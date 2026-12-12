@@ -5,6 +5,11 @@
   "description": "Carlise B2B website by Nexlyr Solutions",
   "scripts": {
     "build": "node src/build.mjs",
-    "serve": "npx serve ."
+    "serve": "npx serve .",
+    "build:v1": "esbuild v1/src/scene.js --bundle --splitting --minify --format=esm --target=es2020 --outdir=v1/js/3d --chunk-names=chunk-[hash]"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
   }
 }

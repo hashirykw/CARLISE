@@ -33,7 +33,7 @@ The Wrap Studio now lives at `v1/wrap-studio.html`; the old root link `/wrap-stu
 
 ## Editing
 
-V2: edit the files in `src/pages/`, then run `node src/build.mjs`. V1 is static: edit `v1/*.html` directly. Header, footer, assistant, cookie bar, the price-list band and the markets map live once in `src/build.mjs`, so a change there updates every page. You can also edit the built `.html` files directly; the next build overwrites them.
+V2: edit the files in `src/pages/`, then run `node src/build.mjs`. V1 pages are static: edit `v1/*.html` directly. V1's 3D (hero story, Wrap Studio, roll) lives in `v1/src/`; after changing it run `npm install` once, then `npm run build:v1` to rebuild `v1/js/3d/`. Header, footer, assistant, cookie bar, the price-list band and the markets map live once in `src/build.mjs`, so a change there updates every page. You can also edit the built `.html` files directly; the next build overwrites them.
 
 **Settings** (top of `js/site.js`, in `CONFIG`):
 - `email`, `phone`: used by the assistant and the quote form
