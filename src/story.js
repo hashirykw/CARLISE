@@ -236,11 +236,20 @@ export function carStory(host) {
   const tgtCurve = new THREE.CatmullRomCurve3(KEYS.map((k) => P(k.tgt)), false, "centripetal");
   const toU = (p) => { for (let i = 1; i < KEYS.length; i++) if (p <= KEYS[i].t) { const a = KEYS[i - 1], b = KEYS[i]; return (i - 1 + (p - a.t) / (b.t - a.t)) / (KEYS.length - 1); } return 1; };
 
+  // hold the frame rate: drop render resolution when frames run long, raise it back when there is headroom
+  let prMax = 1.6, prNow = 1.6, slow = 0, fast = 0;
+  function tune(dt) {
+    if (POSTER || dt <= 0 || dt > 0.25) return;
+    if (dt > 1 / 46) { slow += dt; fast = 0; } else if (dt < 1 / 57) { fast += dt; slow = Math.max(0, slow - dt); }
+    if (slow > 1.2 && prNow > 0.8) { prNow = Math.max(0.8, prNow - 0.15); slow = 0; applyPr(); }
+    else if (fast > 5 && prNow < prMax) { prNow = Math.min(prMax, prNow + 0.1); fast = 0; applyPr(); }
+  }
+  function applyPr() { renderer.setPixelRatio(prNow); renderer.setSize(w, h, false); if (composer) { composer.setPixelRatio(prNow); composer.setSize(w, h); } }
   let w = 0, h = 0;
   function resize() {
-    w = host.clientWidth; h = host.clientHeight; const pr = Math.min(devicePixelRatio, w < 760 ? 1.4 : 1.6);
-    renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
-    if (composer) { composer.setPixelRatio(pr); composer.setSize(w, h); }
+    w = host.clientWidth; h = host.clientHeight; prMax = Math.min(devicePixelRatio, w < 760 ? 1.4 : 1.6); prNow = Math.min(prNow, prMax);
+    renderer.setPixelRatio(prNow); renderer.setSize(w, h, false);
+    if (composer) { composer.setPixelRatio(prNow); composer.setSize(w, h); }
     camera.aspect = w / h; camera.fov = w / h < 0.8 ? 50 : w / h < 1.2 ? 40 : 34;
     // frame the car away from the words: to the right on wide screens, up on phones
     const stacked = matchMedia("(max-width:900px),(orientation:portrait) and (max-width:1200px)").matches;
@@ -263,7 +272,8 @@ export function carStory(host) {
   function frame(dt, t) {
     intro = Math.min(1, intro + dt / 1.6);
     // critically damped follow: no snapping, no overshoot
-    if (reduce) p = target; else { const k = 7.5, a = k * k * (target - p) - 2 * k * vel; vel += a * dt; p += vel * dt; }
+    if (reduce) p = target; else { const k = 6.2, d = Math.min(dt, 1 / 30), a = k * k * (target - p) - 2 * k * vel; vel += a * d; p += vel * d; }
+    tune(dt);
     garage.update(dt, t);
     // car drives in: z 15 → 0
     const drive = easeIO(seg(p, 0.02, 0.25));
@@ -303,6 +313,6 @@ export function carStory(host) {
     if (pbar) pbar.style.width = (prot * 100).toFixed(2) + "%";
     if (composer) { finish.uniforms.uT.value = t; composer.render(dt); } else renderer.render(scene, camera);
   }
-  if (POSTER) { target = p = Number(new URLSearchParams(location.search).get("p") || 0); window.__frame = frame; window.__setP = (v) => { target = p = v; vel = 0; }; window.__story = { scene, camera, sheets: () => [clear, colour] }; let n = 0; const loop = () => { frame(0.016, 1 + n * 0.016); if (loaded && ++n === 6) window.__posterReady = true; if (n < 8) requestAnimationFrame(loop); }; loop(); return; }
+  if (POSTER) { target = p = Number(new URLSearchParams(location.search).get("p") || 0); window.__frame = frame; window.__setP = (v) => { target = p = v; vel = 0; }; window.__story = { scene, camera, sheets: () => [clear, colour], pick: (x, y) => { const rc = new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(x, y), camera); return rc.intersectObjects(scene.children, true).slice(0, 4).map((h) => [h.object.type, h.object.geometry.type, h.object.material.type, h.object.material.color && h.object.material.color.getHexString(), h.point.toArray().map((v) => v.toFixed(1)).join(",")].join(" ")); } }; let n = 0; const loop = () => { frame(0.016, 1 + n * 0.016); if (loaded && ++n === 6) window.__posterReady = true; if (n < 8) requestAnimationFrame(loop); }; loop(); return; }
   runWhenVisible(host, frame);
 }

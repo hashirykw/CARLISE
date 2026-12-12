@@ -487,3 +487,13 @@ document.querySelectorAll("[data-open-bot]").forEach((b) => b.addEventListener("
   }, { passive: true });
   document.addEventListener("pointerout", (e) => { const b = e.target.closest && e.target.closest(".btn"); if (b && !b.contains(e.relatedTarget)) b.style.translate = ""; }, { passive: true });
 })();
+
+/* Smooth scrolling: wheel and trackpad glide instead of stepping (touch stays native) */
+(() => {
+  if (!window.Lenis || matchMedia("(prefers-reduced-motion:reduce)").matches || !matchMedia("(pointer:fine)").matches) return;
+  const lenis = new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.95, smoothWheel: true, anchors: { offset: -90 } });
+  window.__lenis = lenis;
+  document.documentElement.classList.add("has-lenis");
+  document.querySelectorAll(".bot-log,.bot,.mnav,.dd-menu,.cs-list,[data-scroll-lock],.layer-list").forEach((e) => e.setAttribute("data-lenis-prevent", ""));
+  const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); }; requestAnimationFrame(raf);
+})();

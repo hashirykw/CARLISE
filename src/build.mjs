@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (process.env.SITE_URL || "https://carlise.nexlyr.solutions").replace(/\/$/, "");
-const V = "12"; // bump to bust OG/CSS caches
+const V = "13"; // bump to bust OG/CSS caches
 
 const ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -191,7 +191,8 @@ function footer() {
 }
 
 function scripts(list = []) {
-  return `<script src="js/site.js?v=${V}" defer></script>\n${list.map((s) => `<script type="module" src="${s}?v=${V}"></script>`).join("\n")}\n</body>\n</html>\n`;
+  return `<script src="js/lenis.js?v=${V}" defer></script>
+<script src="js/site.js?v=${V}" defer></script>\n${list.map((s) => `<script type="module" src="${s}?v=${V}"></script>`).join("\n")}\n</body>\n</html>\n`;
 }
 
 

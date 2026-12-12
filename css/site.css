@@ -1279,3 +1279,10 @@ form.is-sent + .form-ok{display:block}
 }
 .btn:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.btn,.btn::before,.bt-a,.bt::after{transition:none}.btn:hover svg{animation:none}}
+html.has-lenis{scroll-behavior:auto}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-stopped{overflow:hidden}
+.lenis [data-lenis-prevent]{overscroll-behavior:contain}
+.ctax-grid{margin-left:max(var(--gut),(100% - var(--wrap)) / 2);margin-right:auto}
+.gb--stat b{white-space:nowrap}
+@media (max-width:560px){.gbento{grid-template-columns:1fr 1fr}.gb--partner{grid-column:1/-1}.gb--partner img{max-height:240px}.gb--stat b{font-size:clamp(34px,10vw,48px)}}
