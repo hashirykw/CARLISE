@@ -464,3 +464,26 @@ document.querySelectorAll("[data-scrub]").forEach((cv) => {
 /* ---------- open the assistant from page buttons; prefill contact email ---------- */
 document.querySelectorAll("[data-open-bot]").forEach((b) => b.addEventListener("click", () => { const f = document.querySelector(".bot-fab"); if (f && f.getAttribute("aria-expanded") !== "true") f.click(); }));
 (() => { const em = new URLSearchParams(location.search).get("email"), i = document.getElementById("f-email"); if (em && i && !i.value) i.value = em; })();
+
+/* Button labels: wrap the text so it can roll; buttons lean toward the cursor */
+(() => {
+  const wrap = (b) => {
+    if (b.querySelector(".bt")) return;
+    const t = [...b.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim());
+    if (!t.length) return;
+    const label = t.map((n) => n.textContent).join(" ").replace(/\s+/g, " ").trim();
+    const s = document.createElement("span"); s.className = "bt"; s.dataset.l = label;
+    const a = document.createElement("span"); a.className = "bt-a"; a.textContent = label; s.appendChild(a);
+    t[0].replaceWith(s); t.slice(1).forEach((n) => n.remove());
+  };
+  const all = () => document.querySelectorAll(".btn").forEach(wrap);
+  let pend = 0;
+  all(); new MutationObserver((ms) => { if (pend || !ms.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1))) return; pend = setTimeout(() => { pend = 0; all(); }, 150); }).observe(document.body, { childList: true, subtree: true });
+  if (!matchMedia("(hover:hover) and (pointer:fine)").matches || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  document.addEventListener("pointermove", (e) => {
+    const b = e.target.closest && e.target.closest(".btn"); if (!b) return;
+    const r = b.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    b.style.translate = `${(dx * 0.14).toFixed(1)}px ${(dy * 0.22).toFixed(1)}px`;
+  }, { passive: true });
+  document.addEventListener("pointerout", (e) => { const b = e.target.closest && e.target.closest(".btn"); if (b && !b.contains(e.relatedTarget)) b.style.translate = ""; }, { passive: true });
+})();

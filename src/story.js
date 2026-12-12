@@ -220,7 +220,7 @@ export function carStory(host) {
   /* ---- the camera path ---- */
   const KEYS = [
     { t: 0.0, pos: [5.6, 2.3, 27.5], tgt: [0, 2.1, 8] },        // night street, the studio glowing ahead
-    { t: 0.1, pos: [3.8, 1.35, 15], tgt: [0, 1.2, 5] },          // following the car to the door
+    { t: 0.1, pos: [5.2, 2.2, 19.5], tgt: [0, 1.1, 6] },          // following the car to the door
     { t: 0.2, pos: [1.3, 1.05, 8.2], tgt: [0, 2.3, -1.5] },      // under the canopy, looking up at the hex field
     { t: 0.27, pos: [4.9, 2.7, -5.0], tgt: [0, 1.05, -0.2] },    // parked, the film sheet floating above
     { t: 0.38, pos: [3.3, 1.2, -4.0], tgt: [0, 0.75, -0.5] },    // clear film drapes on
@@ -242,6 +242,11 @@ export function carStory(host) {
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     if (composer) { composer.setPixelRatio(pr); composer.setSize(w, h); }
     camera.aspect = w / h; camera.fov = w / h < 0.8 ? 50 : w / h < 1.2 ? 40 : 34;
+    // frame the car away from the words: to the right on wide screens, up on phones
+    const stacked = matchMedia("(max-width:900px),(orientation:portrait) and (max-width:1200px)").matches;
+    if (!stacked && w / h > 1.05) { const s = Math.round(w * 0.4); camera.aspect = (w + s) / h; camera.setViewOffset(w + s, h, 0, 0, w, h); }
+    else if (stacked) { const s = Math.round(h * 0.34); camera.fov = (2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * (h + s) / h) * 180) / Math.PI; camera.aspect = w / (h + s); camera.setViewOffset(w, h + s, 0, s, w, h); }
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(host); resize();
@@ -270,7 +275,7 @@ export function carStory(host) {
     if (lights.tail) { lights.tail.emissiveIntensity = 0.5 + 2.6 * moving; lights.head.emissiveIntensity = 1.8 * moving; }
     // camera
     const u = toU(p); posCurve.getPoint(u, tp); tgtCurve.getPoint(u, tt);
-    if (p < 0.27) { const f = 1 - seg(p, 0.0, 0.27); tt.z = THREE.MathUtils.lerp(tt.z, z + 0.4, 0.45 * f); }
+    if (p < 0.27) { const f = 1 - smooth(seg(p, 0.17, 0.27)); tt.z = THREE.MathUtils.lerp(tt.z, z + 0.2, f); tt.x = THREE.MathUtils.lerp(tt.x, 0, f); tt.y = THREE.MathUtils.lerp(tt.y, 0.9, 0.5 * f); }
     const nk = narrowK();
     mx += (tmx - mx) * Math.min(1, dt * 2.5); my += (tmy - my) * Math.min(1, dt * 2.5);
     if (nk !== 1) { tp.sub(tt).multiplyScalar(nk).add(tt); if (p >= 0.24) { tp.x = THREE.MathUtils.clamp(tp.x, -6.3, 6.3); tp.z = THREE.MathUtils.clamp(tp.z, -7.4, 2.6); } }
