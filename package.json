@@ -1,20 +1,10 @@
 {
   "name": "carlise-website",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Carlise Premium Car Film concept website by Nexlyr Solutions",
+  "description": "Carlise B2B website by Nexlyr Solutions",
   "scripts": {
-    "build:3d": "esbuild src/scene.js --bundle --splitting --minify --format=esm --target=es2020 --outdir=js/3d --chunk-names=chunk-[hash]",
-    "build:pages": "node src/build.mjs",
-    "build": "rm -rf js/3d && npm run build:3d && npm run build:pages",
+    "build": "node src/build.mjs",
     "serve": "npx serve ."
-  },
-  "dependencies": {
-    "three": "^0.187.0"
-  },
-  "devDependencies": {
-    "dotted-map": "^3.1.0",
-    "esbuild": "^0.28.2",
-    "lenis": "^1.3.30"
   }
 }

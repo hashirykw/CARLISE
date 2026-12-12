@@ -1,64 +1,55 @@
-# Carlise: Premium Car Film
+# Carlise: B2B website
 
-Concept website for **Carlise (Guangdong Carlise Automotive Technology Co., Ltd.)**, designed and developed by **Nexlyr Solutions**.
+Trade website for **Carlise (Guangdong Carlise Automotive Technology Co., Ltd.)**, the Qingyuan maker of PPF, colour PPF, vinyl wrap, window tint and architectural film. Designed and developed by **Nexlyr Solutions**.
 
 Live: https://carlise.nexlyr.solutions
 
-A static, multi-page site: no framework and no server needed. Upload the folder to any static host (Vercel, Netlify, GitHub Pages, cPanel) and it works.
+Version 2 is a full B2B redesign for distributors, installer networks, private label brands and building contractors: spec sheets, order terms, private label process, distribution programme and a quote request form. Static site, no framework, no server.
 
 ## Pages
 
 | File | What it is |
 | --- | --- |
-| `index.html` | Home: 3D film-roll hero with colour dial, 3D PPF layer model, colour lab, 3D car, lab-test videos, swatch book, OEM steps, markets, FAQ |
-| `products.html` | Full specs for PPF, colour PPF, wrap, window tint and architectural film |
-| `wrap-studio.html` | 3D car configurator: colour, finish, window tint, camera views |
-| `oem-odm.html` | Private label process, MOQ / lead time / warranty table, shipping, documents, FAQ |
-| `about.html` | Factory, quality checks, partner videos |
-| `contact.html` | Enquiry form with validation, Kitty's contact card |
+| `index.html` | Home: trade terms ledger, buyer-type tabs, film line index, QC and lab tests, private label, markets map, freight and documents, FAQ, price-list request |
+| `products.html` | Specification sheets for all five film lines, comparison table, stock colour PPF |
+| `oem-odm.html` | Private label: process, what can be customised, MOQ / lead time / warranty table, freight, documents, packing, buyer FAQ |
+| `distributors.html` | Distribution programme: what distributors get, how partnerships start, markets |
+| `about.html` | Factory and QC: lines, three QC checkpoints, lab and partner films, trade show, visits |
+| `contact.html` | Quote request form (prefills from links such as `contact.html?topic=oem&film=tint`) |
 | `404.html` | Not-found page |
 
-Every page includes the Nexlyr credit bar, themed scrollbar, custom dropdowns, cookie consent (analytics only load after consent), a labelled Dark / Light theme switch, and the Carlise assistant chatbot.
+Every page has the Nexlyr credit bar, a light / dark theme button, cookie consent (analytics only load after consent) and the Carlise assistant.
+
+`wrap-studio.html` was retired; `vercel.json` redirects old links to the colour PPF section.
 
 ## Editing
 
-**Simple text and image changes:** edit the files in `src/pages/`, then run the page build (below). Header, footer, chatbot and cookie bar live once, in `src/build.mjs`, so a change there updates every page.
-
-You can also edit the generated `.html` files directly. Just remember that the next `npm run build:pages` overwrites them from `src/pages/`.
+Edit the files in `src/pages/`, then run `node src/build.mjs`. Header, footer, assistant, cookie bar, the price-list band and the markets map live once in `src/build.mjs`, so a change there updates every page. You can also edit the built `.html` files directly; the next build overwrites them.
 
 **Settings** (top of `js/site.js`, in `CONFIG`):
-- `email`, `phone`: contact details used by the chatbot and forms
-- `formEndpoint`: paste a Formspree / Getform URL to receive form posts directly. Left empty, the form opens the visitor's email app with everything filled in.
+- `email`, `phone`: used by the assistant and the quote form
+- `formEndpoint`: paste a Formspree / Getform URL to receive quote requests directly. Left empty, the form opens the visitor's email app with everything filled in.
 - `gaId`: Google Analytics ID (loaded only after cookie consent)
 
-**Colours:** the `COLORS` list in `src/build.mjs` drives the hero dial, colour lab, Wrap Studio and chips.
+**Assistant answers:** the `KB` list in `js/site.js`.
 
-**Chatbot answers:** the `KB` list in `js/site.js`.
+**Design tokens:** colours, type, spacing and motion are CSS variables at the top of `css/site.css`. Carlise red is `--color-accent`.
 
-## Build
+## Content rules
 
-```bash
-npm install
-npm run build          # bundles the 3D (js/3d) and rebuilds every page
-# or separately:
-npm run build:3d
-SITE_URL=https://carlise.nexlyr.solutions npm run build:pages
-npm run serve          # preview locally
-```
-
-The 3D code is in `src/scene.js` (hero roll and PPF layers), `src/car.js` (Wrap Studio) and `src/common.js` (shared studio lighting). three.js is bundled and split, so the car only downloads when it scrolls into view.
+Every figure on the site comes from Carlise's own material (carliseppf.com, their FAQ and OEM pages, catalogue and trade show posters). Typical MOQ, lead time and warranty ranges are labelled as typical and confirmed on the proforma invoice. Studio renders are labelled as illustrations.
 
 ## Assets
 
-- `img/`: WebP stills from Carlise's own videos, logo cut-outs, posters rendered from the 3D scenes, studio car images
-- `vid/`: short muted loops from Carlise's Instagram footage
-- `og/`: 1200×630 share images, one per page (safe for the square WhatsApp crop)
-- `models/`: 3D car, “458 Italia” by vicent091036, licensed CC BY 4.0 (credited in the footer; badges hidden in the scene)
+- `img/`: stills from Carlise's own videos, logos, roll renders
+- `vid/`: short muted loops (lab tests, packing, partner visit, booth)
+- `og/`: 1200 × 630 share images, one per page
+- `fonts/`: Archivo (variable width) and IBM Plex Mono, self-hosted
 
 ## Deploying
 
-- **Vercel:** import the repo, framework “Other”, no build command, output directory `.`. Add the domain `carlise.nexlyr.solutions`.
-- **GitHub Pages:** Settings → Pages → deploy from branch `main`, folder `/`. The `CNAME` file already holds the domain.
+- **Vercel:** import the repo, framework "Other", no build command, output directory `.`. Domain `carlise.nexlyr.solutions`.
+- **GitHub Pages:** Settings → Pages → deploy from `main`, folder `/`. `CNAME` already holds the domain.
 
 ---
 Designed and built by Nexlyr Solutions, Karachi. Instagram [@nexlyr.solution](https://www.instagram.com/nexlyr.solution).
