@@ -15,6 +15,15 @@ const seg = (p, a, b) => THREE.MathUtils.clamp((p - a) / (b - a), 0, 1);
 const easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const smooth = (t) => t * t * (3 - 2 * t);
 
+/* Carbon twill weave */
+function carbonTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  g.fillStyle = "#0b0b0c"; g.fillRect(0, 0, 256, 256);
+  const n = 16, s = 256 / n;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const on = ((x + y) >> 1) % 2 === 0, gr = on ? g.createLinearGradient(x * s, 0, x * s + s, 0) : g.createLinearGradient(0, y * s, 0, y * s + s); gr.addColorStop(0, "#111214"); gr.addColorStop(0.5, on ? "#2e3035" : "#24262a"); gr.addColorStop(1, "#0f1012"); g.fillStyle = gr; g.fillRect(x * s + 0.5, y * s + 0.5, s - 1, s - 1); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); t.anisotropy = 8; return t;
+}
+
 /* Replaces non-finite pixels and caps HDR peaks before bloom */
 const Sanitize = {
   uniforms: { tDiffuse: { value: null } },
@@ -133,7 +142,7 @@ export function carStory(host) {
 
   /* ---- the car ---- */
   const U = { uOff: { value: 0 }, uA: { value: -9 }, uB: { value: -9 }, uRaw: { value: new THREE.Color(0xeeeeef) }, uFrom: { value: new THREE.Color(0xf6f6f7) }, uTo: { value: new THREE.Color(0xb3121c) }, uLine: { value: new THREE.Color(0xff2a3f) }, uOnA: { value: 0 }, uOnB: { value: 0 } };
-  const body = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.2, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.25 });
+  const body = new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0.35, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.35 });
   body.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vLP;").replace("#include <project_vertex>", "#include <project_vertex>\nvLP = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -145,9 +154,9 @@ export function carStory(host) {
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\nfloat lA = exp(-pow((cz - uA) / 0.03, 2.0)) * uOnA; float lB = exp(-pow((cz - uB) / 0.03, 2.0)) * uOnB;\ntotalEmissiveRadiance += uLine * (lA + lB) * 3.0;");
   };
   const details = new THREE.MeshStandardMaterial({ color: 0x1b1b1d, metalness: 0.9, roughness: 0.35 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0a0c, metalness: 0.1, roughness: 0.03, transparent: true, opacity: 0.35, envMapIntensity: 1.6 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x0a0c10, metalness: 0, roughness: 0, transparent: true, opacity: 0.42, envMapIntensity: 2.4, clearcoat: 1 });
   const carG = new THREE.Group(); scene.add(carG);
-  const wheels = []; let edges = null, loaded = false, clear = null, colour = null, zMin = -2.3, zMax = 2.3;
+  const wheels = [], lights = {}; let edges = null, loaded = false, clear = null, colour = null, zMin = -2.3, zMax = 2.3;
   const tail = new THREE.PointLight(0xff1a2a, 0, 2.6, 2); tail.position.set(0, 0.7, 2.6); carG.add(tail);
   const head = new THREE.SpotLight(0xfff4e6, 0, 18, 0.6, 0.95, 1.6); head.position.set(0, 0.7, -2.3); head.target.position.set(0, 0, -10); carG.add(head, head.target);
 
@@ -162,6 +171,34 @@ export function carStory(host) {
     const capMat = new THREE.MeshStandardMaterial({ color: 0x151517, metalness: 0.6, roughness: 0.35 });
     m.traverse((o) => { if (o.name === "centre") o.traverse((c) => { if (c.isMesh) c.material = capMat; }); });
     ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"].forEach((n) => { const o = m.getObjectByName(n); if (o) wheels.push(o); });
+    // premium detailing: forged wheels, red calipers, rubber, chrome, carbon, lit LEDs, leather cabin
+    const carbon = carbonTex();
+    const P = {
+      rim: new THREE.MeshPhysicalMaterial({ color: 0x1c1d20, metalness: 1, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.4 }),
+      spokes: new THREE.MeshPhysicalMaterial({ color: 0x2b2c30, metalness: 1, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.5 }),
+      tyre: new THREE.MeshStandardMaterial({ color: 0x0e0e10, roughness: 0.88, metalness: 0, envMapIntensity: 0.35 }),
+      disc: new THREE.MeshStandardMaterial({ color: 0x6f7177, metalness: 1, roughness: 0.42 }),
+      caliper: new THREE.MeshPhysicalMaterial({ color: 0xb3121c, roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }),
+      nuts: new THREE.MeshStandardMaterial({ color: 0xc9ccd2, metalness: 1, roughness: 0.18 }),
+      chrome: new THREE.MeshStandardMaterial({ color: 0xe8eaee, metalness: 1, roughness: 0.06, envMapIntensity: 1.6 }),
+      metal: new THREE.MeshStandardMaterial({ color: 0x6a6c72, metalness: 1, roughness: 0.32 }),
+      plastic: new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.62 }),
+      grille: new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.5, metalness: 0.4 }),
+      carbon: new THREE.MeshPhysicalMaterial({ map: carbon, color: 0xffffff, roughness: 0.35, metalness: 0.3, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.3 }),
+      leather: new THREE.MeshPhysicalMaterial({ color: 0x3a0c10, roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color(0x9a3a40), sheenRoughness: 0.5 }),
+      cabinDark: new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.7 }),
+      cabinLight: new THREE.MeshStandardMaterial({ color: 0x2a2b2e, roughness: 0.6 }),
+      carpet: new THREE.MeshStandardMaterial({ color: 0x0c0c0d, roughness: 1 }),
+      drl: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.6, roughness: 0.2 }),
+      lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, metalness: 0, roughness: 0.02, transparent: true, opacity: 0.35, envMapIntensity: 2, emissive: 0xfff4e6, emissiveIntensity: 0 }),
+      tailLens: new THREE.MeshPhysicalMaterial({ color: 0x7a0610, roughness: 0.08, clearcoat: 1, emissive: 0xff1020, emissiveIntensity: 0.5 }),
+    };
+    lights.tail = P.tailLens; lights.head = P.lens;
+    const setM = (name, mat) => m.traverse((o) => { if (o.isMesh && o.name === name) o.material = mat; });
+    setM("chrome", P.chrome); setM("metal", P.metal); setM("plastic_gray", P.plastic); setM("grills", P.grille); setM("wipers", P.plastic);
+    setM("carbon_fibre", P.carbon); setM("carbon_fibre_trim", P.carbon); setM("leather", P.leather); setM("interior_light", P.cabinDark); setM("interior_dark", P.cabinLight); setM("carpet", P.carpet);
+    setM("leds", P.drl); setM("lights", P.lens); setM("lights_red", P.tailLens); setM("brakes", P.caliper); setM("trim", P.plastic);
+    m.traverse((o) => { if (!o.isMesh) return; if (/^rim_/.test(o.name)) o.material = P.rim; else if (/^wheel_\d/.test(o.name)) o.material = P.spokes; else if (/^tire_/.test(o.name)) o.material = P.tyre; else if (/^brake_\d/.test(o.name)) o.material = P.disc; else if (/^nuts_/.test(o.name)) o.material = P.nuts; });
     carG.add(m); carG.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(carG.matrixWorld).invert();
     // film sheets settle onto a height map of the body and windscreen
@@ -204,7 +241,8 @@ export function carStory(host) {
     w = host.clientWidth; h = host.clientHeight; const pr = Math.min(devicePixelRatio, w < 760 ? 1.4 : 1.6);
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     if (composer) { composer.setPixelRatio(pr); composer.setSize(w, h); }
-    camera.aspect = w / h; camera.fov = w / h < 0.8 ? 50 : w / h < 1.2 ? 40 : 34; camera.updateProjectionMatrix();
+    camera.aspect = w / h; camera.fov = w / h < 0.8 ? 50 : w / h < 1.2 ? 40 : 34;
+    camera.updateProjectionMatrix();
   }
   new ResizeObserver(resize).observe(host); resize();
 
@@ -229,6 +267,7 @@ export function carStory(host) {
     const dz = lastZ - z; lastZ = z; wheels.forEach((wh) => (wh.rotation.x -= dz / 0.34));
     const moving = 1 - seg(p, 0.22, 0.27);
     head.intensity = 9 * moving; tail.intensity = 1.6 * moving + 0.4;
+    if (lights.tail) { lights.tail.emissiveIntensity = 0.5 + 2.6 * moving; lights.head.emissiveIntensity = 1.8 * moving; }
     // camera
     const u = toU(p); posCurve.getPoint(u, tp); tgtCurve.getPoint(u, tt);
     if (p < 0.27) { const f = 1 - seg(p, 0.0, 0.27); tt.z = THREE.MathUtils.lerp(tt.z, z + 0.4, 0.45 * f); }

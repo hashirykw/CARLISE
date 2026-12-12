@@ -43,6 +43,43 @@ const pavers = () => canvasTex(1024, 1024, (g, w, h) => {
   for (let i = 0; i < 2600; i++) { const a = Math.random() * 0.05; g.fillStyle = `rgba(255,255,255,${a})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); }
 }, { repeat: [6, 2.2] });
 
+// hash noise for painted textures
+const rnd = (seed) => { let t = seed >>> 0; return () => { t += 0x6d2b79f5; let r = Math.imul(t ^ (t >>> 15), 1 | t); r ^= r + Math.imul(r ^ (r >>> 7), 61 | r); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; };
+
+const asphalt = () => canvasTex(1024, 1024, (g, w, h) => {
+  const R = rnd(7);
+  g.fillStyle = "#2b2d32"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { const x = R() * w, y = R() * h, r = 60 + R() * 220, gr = g.createRadialGradient(x, y, 0, x, y, r), d = R() < 0.5; gr.addColorStop(0, d ? "rgba(0,0,0,.22)" : "rgba(255,255,255,.035)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  for (let i = 0; i < 90000; i++) { const l = 26 + R() * 80 | 0, a = 0.25 + R() * 0.6; g.fillStyle = `rgba(${l},${l + 2},${l + 5},${a})`; const s = R() < 0.85 ? 1.2 : 2.4; g.fillRect(R() * w, R() * h, s, s); }
+  g.strokeStyle = "rgba(0,0,0,.55)"; g.lineWidth = 1.2;
+  for (let c = 0; c < 9; c++) { let x = R() * w, y = R() * h; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 40; k++) { x += (R() - 0.5) * 22; y += (R() - 0.5) * 22; g.lineTo(x, y); } g.stroke(); }
+  g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, h * 0.5 - 2, w, 3);                 // old resurfacing seam
+}, { repeat: [10, 6] });
+
+// grey alpha map: light = dry (hides the mirror), dark = puddle (lets it through)
+const puddles = (seed, { dry, n, rMin, rMax, tracks, band }) => canvasTex(512, 512, (g, w, h) => {
+  const R = rnd(seed);
+  g.fillStyle = `rgb(${dry},${dry},${dry})`; g.fillRect(0, 0, w, h);
+  if (tracks) [0.43, 0.47, 0.53, 0.57].forEach((x) => { const gr = g.createLinearGradient(w * x - 10, 0, w * x + 10, 0); gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(0.5, "rgba(150,150,150,.55)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(w * x - 10, 0, 20, h); });
+  if (band) { const [a, b, v] = band, top = a < 0.5, gr = g.createLinearGradient(0, h * a, 0, h * b); gr.addColorStop(top ? 0 : 1, `rgba(${v},${v},${v},.9)`); gr.addColorStop(top ? 1 : 0, `rgba(${v},${v},${v},0)`); g.fillStyle = gr; g.fillRect(0, h * a, w, h * (b - a)); }
+  for (let i = 0; i < n; i++) {
+    const x = R() * w, y = R() * h, r = rMin + R() * (rMax - rMin);
+    for (let k = 0; k < 5; k++) { const ox = x + (R() - 0.5) * r * 1.4, oy = y + (R() - 0.5) * r * 0.8, rr = r * (0.45 + R() * 0.6), gr = g.createRadialGradient(ox, oy, rr * 0.55, ox, oy, rr); gr.addColorStop(0, "rgba(96,96,96,1)"); gr.addColorStop(1, "rgba(96,96,96,0)"); g.fillStyle = gr; g.beginPath(); g.ellipse(ox, oy, rr * 1.3, rr, R() * 3, 0, 7); g.fill(); }
+  }
+}, { srgb: false });
+
+const laneTex = () => canvasTex(64, 512, (g, w, h) => {
+  const R = rnd(5); g.fillStyle = "#d9dadc"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(30,32,36,${0.25 + R() * 0.6})`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 3); }
+}, { repeat: [1, 1] });
+const dashTex = (n) => { const t = canvasTex(8, 64, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; g.fillRect(0, 0, w, h * 0.45); }, { srgb: false }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1, n); return t; };
+const manholeTex = () => canvasTex(256, 256, (g, w, h) => {
+  g.fillStyle = "#2a2b2f"; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill();
+  g.strokeStyle = "#45474d"; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, 118, 0, 7); g.stroke();
+  g.lineWidth = 4; for (let r = 30; r < 110; r += 20) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); }
+  for (let a = 0; a < 16; a++) { g.save(); g.translate(128, 128); g.rotate(a * Math.PI / 8); g.fillStyle = "#3e4045"; g.fillRect(-2, 20, 4, 96); g.restore(); }
+});
+
 const finGlow = () => canvasTex(256, 512, (g, w, h) => {
   const gr = g.createLinearGradient(0, 0, 0, h);
   gr.addColorStop(0, "#3a2414"); gr.addColorStop(0.08, "#c98a52"); gr.addColorStop(0.44, "#f4c58e"); gr.addColorStop(0.47, "#0d0907"); gr.addColorStop(0.53, "#0d0907");
@@ -193,22 +230,38 @@ export function buildGarage(scene, renderer, { small }) {
   sign.position.set(0, cy + 1.05, FZ + 0.03); scene.add(sign);
   B.box(1.4, 0.03, 0.03, 0, cy + 0.62, FZ + 0.03, M.neon);
 
-  /* ---- forecourt, road, street ---- */
-  const wet = (map, col) => new THREE.MeshPhysicalMaterial({ color: col, map, envMap: night, roughness: 0.34, metalness: 0.15, clearcoat: 0.7, clearcoatRoughness: 0.08, envMapIntensity: 0.6 });
-  const courtMat = wet(pavers(), 0x8a8a8a); courtMat.roughness = 0.5; courtMat.clearcoat = 0.45; courtMat.clearcoatRoughness = 0.12; courtMat.envMapIntensity = 0.18;
-  const court = new THREE.Mesh(new THREE.PlaneGeometry(W, 12), courtMat); court.rotation.x = -Math.PI / 2; court.position.set(0, 0, FZ + 6); scene.add(court);
-  const road = new THREE.Mesh(new THREE.PlaneGeometry(90, 50), wet(null, 0x0b0d12)); road.rotation.x = -Math.PI / 2; road.position.set(0, -0.004, FZ + 37); scene.add(road);
-  B.box(W, 0.12, 0.3, 0, 0.06, FZ + 12, ext.concrete);                        // kerb
-  B.box(DW + 1.8, 0.005, 0.12, 0, 0.003, FZ + 0.85, M.ceil);                // trench drain
-  const lane = glow(0x9a9da3, 0.55);
-  for (let z = FZ + 14; z < FZ + 52; z += 3.2) B.box(0.12, 0.01, 1.5, -3.6, 0.003, z, lane);
-  B.box(0.1, 0.01, 40, 4.2, 0.003, FZ + 32, lane);
-
+  /* ---- forecourt, road, street ----
+     One mirror runs under the street and the workshop. The surfaces on top are
+     painted veils: dry stone and asphalt hide it, puddles and tyre tracks let it through. */
+  const GZ0 = ZB - 0.1, GZ1 = FZ + 54;
+  const ground = new Reflector(new THREE.PlaneGeometry(W + 10, GZ1 - GZ0), { textureWidth: small ? 512 : 1400, textureHeight: small ? 512 : 1400, color: 0x9a9a9a });
+  ground.rotation.x = -Math.PI / 2; ground.position.set(0, 0, (GZ0 + GZ1) / 2); scene.add(ground);
+  const wetVeil = (map, alphaMap, rough, extra = {}) => new THREE.MeshStandardMaterial({ map, alphaMap, transparent: true, roughness: rough, metalness: 0, envMap: night, envMapIntensity: 0.25, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, ...extra });
+  const court = new THREE.Mesh(new THREE.PlaneGeometry(W, 12), wetVeil(pavers(), puddles(3, { dry: 251, n: 9, rMin: 18, rMax: 46, band: [0.96, 1, 120] }), 0.62));
+  court.rotation.x = -Math.PI / 2; court.position.set(0, 0.01, FZ + 6); court.renderOrder = 1; scene.add(court);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(W + 10, GZ1 - FZ - 12.3), wetVeil(asphalt(), puddles(11, { dry: 250, n: 26, rMin: 10, rMax: 34, tracks: true, band: [0, 0.06, 96] }), 0.72));
+  road.rotation.x = -Math.PI / 2; road.position.set(0, 0.01, (FZ + 12.3 + GZ1) / 2); road.renderOrder = 1; scene.add(road);
+  // granite kerb with a gutter and drain grates
+  const granite = new THREE.MeshStandardMaterial({ color: 0x55575c, roughness: 0.7, envMap: night, envMapIntensity: 0.3 });
+  B.box(W, 0.13, 0.28, 0, 0.065, FZ + 12.14, granite);
+  B.box(W, 0.012, 0.32, 0, 0.004, FZ + 12.46, new THREE.MeshStandardMaterial({ color: 0x232428, roughness: 0.4, envMap: night, envMapIntensity: 0.4 }));
+  const grateMat = new THREE.MeshStandardMaterial({ color: 0x1a1b1e, roughness: 0.35, metalness: 0.8, envMap: night });
+  [-11, -2.4, 7.5].forEach((x) => { B.box(0.9, 0.014, 0.3, x, 0.008, FZ + 12.46, grateMat); for (let k = 0; k < 8; k++) B.box(0.03, 0.016, 0.28, x - 0.4 + k * 0.11, 0.01, FZ + 12.46, M.ceil); });
+  // manhole cover and cat's-eye studs
+  const man = new THREE.Mesh(new THREE.CircleGeometry(0.42, 40), new THREE.MeshStandardMaterial({ map: manholeTex(), roughness: 0.45, metalness: 0.7, envMap: night }));
+  man.rotation.x = -Math.PI / 2; man.position.set(1.6, 0.018, FZ + 19.5); scene.add(man);
+  const stud = new THREE.BoxGeometry(0.1, 0.02, 0.06), studMat = glow(0xffd7a0, 1.1);
+  for (let z = FZ + 15; z < FZ + 50; z += 6.4) B.add(stud, studMat, -3.6, 0.011, z + 1.6);
+  // worn lane paint
+  const paint = laneTex();
+  const lanes = (x, z0, z1, dash) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.13, z1 - z0), new THREE.MeshStandardMaterial({ map: paint, transparent: true, roughness: 0.55, envMap: night, envMapIntensity: 0.3, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 })); m.material.map = paint.clone(); m.material.map.repeat.set(1, (z1 - z0) / (dash ? 3.2 : 1.2)); m.material.map.needsUpdate = true; if (dash) m.material.alphaMap = dashTex((z1 - z0) / 3.2); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.016, (z0 + z1) / 2); m.renderOrder = 2; scene.add(m); };
+  lanes(-3.6, FZ + 14, FZ + 52, true); lanes(4.2, FZ + 14, FZ + 52, false); lanes(-11.4, FZ + 14, FZ + 52, false);
+  B.box(DW + 1.8, 0.006, 0.14, 0, 0.004, FZ + 0.85, grateMat);              // trench drain by the door
   const pools = [];
   const pool = (x, z, r, col, k, stretch = 1) => pools.push([x, z, r, col, k, stretch]);
   // bollards along the drive
   const bol = new THREE.CylinderGeometry(0.08, 0.08, 0.85, 16), bolCap = new THREE.CylinderGeometry(0.081, 0.081, 0.05, 16);
-  [[-1, 1]].flat().forEach((sgn) => [FZ + 3.4, FZ + 6.6, FZ + 9.8].forEach((z) => { const x = sgn * (DW / 2 + 1.6); B.add(bol, ext.frame, x, 0.425, z); B.add(bolCap, M.warm, x, 0.78, z); pool(x, z + 0.3, 1.3, 0xffb070, 0.55, 1.6); }));
+  [[-1, 1]].flat().forEach((sgn) => [FZ + 3.4, FZ + 6.6, FZ + 9.8].forEach((z) => { const x = sgn * (DW / 2 + 1.6); B.add(bol, ext.frame, x, 0.425, z); B.add(bolCap, M.warm, x, 0.78, z); pool(x, z + 0.2, 1.1, 0xffb070, 0.35, 1.2); }));
   // canopy wash on the ground
   pool(0, FZ + 1.6, 3.4, 0xfff0dc, 0.28, 0.55);
   // street lamps with light volumes
@@ -220,7 +273,7 @@ export function buildGarage(scene, renderer, { small }) {
     B.box(0.7, 0.05, 0.24, x + s * 1.45, 6.93, z, M.warm);
     const bm = beam(0xffb977, 2.4, 6.9, 0.18); bm.position.set(x + s * 1.45, 3.47, z); scene.add(bm); beams.push(bm);
     if (!small || i === 0) { const l = new THREE.PointLight(0xffb070, 34, 16, 1.6); l.position.set(x + s * 1.45, 6.4, z); scene.add(l); }
-    pool(x + s * 1.45, z, 3.4, 0xffb070, 0.5, 1); pool(x + s * 1.45, z + 3, 1.1, 0xffc890, 0.45, 5);   // pool + wet streak
+    pool(x + s * 1.45, z, 3.6, 0xffb070, 0.32, 1);
   });
   const poolTex = radialTex([[0, "rgba(255,255,255,1)"], [0.35, "rgba(255,255,255,.35)"], [1, "rgba(255,255,255,0)"]]);
   pools.forEach(([x, z, r, col, k, st]) => {
@@ -239,6 +292,11 @@ export function buildGarage(scene, renderer, { small }) {
   const rain = new THREE.InstancedMesh(new THREE.BoxGeometry(0.007, 0.5, 0.007), new THREE.MeshBasicMaterial({ color: 0xaab9d8, transparent: true, opacity: 0.32, depthWrite: false }), RN);
   const drops = Array.from({ length: RN }, () => [THREE.MathUtils.randFloatSpread(32), Math.random() * 10, FZ + 0.9 + Math.random() * 34, 7 + Math.random() * 4]);
   rain.frustumCulled = false; scene.add(rain);
+  // splashes: small rings that open and fade where drops land
+  const SN = small ? 70 : 220;
+  const splash = new THREE.InstancedMesh(new THREE.RingGeometry(0.035, 0.05, 20).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), SN);
+  const spl = Array.from({ length: SN }, () => [THREE.MathUtils.randFloatSpread(22), FZ + 0.8 + Math.random() * 30, Math.random()]);
+  splash.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(SN * 3), 3); splash.frustumCulled = false; splash.renderOrder = 3; scene.add(splash);
 
   /* =======================  INSIDE  ======================= */
   B.box(IW, IH, 0.3, 0, IH / 2, ZB - 0.15, M.wallIn);
@@ -317,9 +375,7 @@ export function buildGarage(scene, renderer, { small }) {
   B.box(0.05, 0.05, 3.3, -DW / 2, IH - 0.24, ZF - 1.75, M.frame); B.box(0.05, 0.05, 3.3, DW / 2, IH - 0.24, ZF - 1.75, M.frame);
 
   // floor: mirror + painted epoxy veil (bay lines, stop bar, drain)
-  const mirror = new Reflector(new THREE.PlaneGeometry(IW, ID), { textureWidth: small ? 512 : 1280, textureHeight: small ? 512 : 1280, color: 0x9a9a9a });
-  mirror.rotation.x = -Math.PI / 2; mirror.position.set(0, 0, ZF - ID / 2); scene.add(mirror);
-  const veil = new THREE.Mesh(new THREE.PlaneGeometry(IW, ID), new THREE.MeshBasicMaterial({ map: floorTex({ w: 3.4, l: 6.2 }), transparent: true, opacity: 0.74 }));
+  const veil = new THREE.Mesh(new THREE.PlaneGeometry(IW, ID), new THREE.MeshBasicMaterial({ map: floorTex({ w: 3.4, l: 6.2 }), transparent: true, opacity: 0.74, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   veil.rotation.x = -Math.PI / 2; veil.position.set(0, 0.004, ZF - ID / 2); scene.add(veil);
 
   /* ---- lights ---- */
@@ -334,10 +390,12 @@ export function buildGarage(scene, renderer, { small }) {
 
   const rm = new THREE.Matrix4();
   return {
-    mirror,
+    mirror: ground,
     update(dt) {
       for (let i = 0; i < RN; i++) { const d = drops[i]; d[1] -= d[3] * dt; d[0] += dt * 0.6; if (d[1] < 0) { d[1] += 10; d[0] = THREE.MathUtils.randFloatSpread(32); } rm.makeTranslation(d[0], d[1], d[2]); rain.setMatrixAt(i, rm); }
       rain.instanceMatrix.needsUpdate = true;
+      for (let i = 0; i < SN; i++) { const d = spl[i]; d[2] += dt * 1.6; if (d[2] > 1) { d[2] -= 1; d[0] = THREE.MathUtils.randFloatSpread(22); d[1] = FZ + 0.8 + Math.random() * 30; } const k = d[2], sc = 0.6 + k * 3.2; rm.makeScale(sc, 1, sc).setPosition(d[0], 0.014, d[1]); splash.setMatrixAt(i, rm); const c = (1 - k) * (1 - k) * 0.55; splash.instanceColor.setXYZ(i, c, c, c * 1.08); }
+      splash.instanceMatrix.needsUpdate = true; splash.instanceColor.needsUpdate = true;
     },
   };
 }

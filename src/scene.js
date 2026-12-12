@@ -205,7 +205,7 @@ function layers(host) {
   scene.environment = studioEnv(renderer, true);
   const camera = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
 
-  const W = 3.0, D = 2.0;
+  const W = 4.2, D = 2.7;
   const mk = (thick, mat) => { const g = new THREE.BoxGeometry(W, thick, D, 1, 1, 1); const m = new THREE.Mesh(g, mat); return m; };
 
   // liner print texture
@@ -236,7 +236,7 @@ function layers(host) {
   // paint panel under the stack
   const paint = new THREE.Mesh(new THREE.BoxGeometry(W * 1.08, 0.12, D * 1.08), new THREE.MeshPhysicalMaterial({ color: 0xa80f1b, metalness: 0.3, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 }));
   scene.add(paint);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(6, 5), new THREE.MeshBasicMaterial({ map: radialTex([[0, "rgba(0,0,0,.6)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 6.5), new THREE.MeshBasicMaterial({ map: radialTex([[0, "rgba(0,0,0,.6)"], [1, "rgba(0,0,0,0)"]]), transparent: true, depthWrite: false }));
   sh.rotation.x = -Math.PI / 2; scene.add(sh);
   const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(3, 6, 4); scene.add(key);
   const red = new THREE.PointLight(0xc71024, 6, 10, 1.5); red.position.set(-3, 1, -2); scene.add(red);
@@ -274,7 +274,8 @@ function layers(host) {
     stack.position.y = 0.12;
     const yawB = -0.62 + (reduce ? 0 : Math.sin(t * 0.25) * 0.12) + mx * 0.12;
     scene.rotation.y = yawB;
-    camera.position.set(0, 4.2 + my * 0.3 + (1 - ex) * -0.6, 6.6);
+    const far = camera.aspect < 0.9 ? 1.75 : camera.aspect < 1.4 ? 1.32 : 1.12;
+    camera.position.set(0, (4.2 + my * 0.3 + (1 - ex) * -0.6) * far, 6.6 * far);
     camera.lookAt(0, 0.75 + ex * 0.45, 0);
     renderer.render(scene, camera);
   }
@@ -293,6 +294,10 @@ function cardTunnel(host, custom) {
   const CL = host.dataset.clear ? host.dataset.clear.split(",").map(Number) : (small ? [0.8, -0.12, 0.66] : [0.42, -0.12, 0.66]);
   const renderer = makeRenderer(host);
   renderer.toneMapping = THREE.NoToneMapping;
+  const _c = new THREE.Vector3(); let TR = null;
+  const textEls = [...(host.parentElement?.children || [])].filter((e) => e !== host && !e.classList.contains("outline") && !e.classList.contains("cine-3d") && e.offsetHeight);
+  const measure = () => { const h = host.getBoundingClientRect(); if (!textEls.length || !h.width) return; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; textEls.forEach((e) => { [...e.querySelectorAll("h1,h2,p,a,.crumbs,.lead")].concat(e.matches("h1,h2,p,nav,.crumbs,.lead,.hero-cta") ? [e] : []).forEach((t) => { const r = t.getBoundingClientRect(); if (!r.width) return; x0 = Math.min(x0, r.left); x1 = Math.max(x1, r.right); y0 = Math.min(y0, r.top); y1 = Math.max(y1, r.bottom); }); }); if (x1 < x0) return; const pad = 14; TR = [((x0 - pad - h.left) / h.width) * 2 - 1, ((x1 + pad - h.left) / h.width) * 2 - 1, -(((y1 + pad - h.top) / h.height) * 2 - 1), -(((y0 - pad - h.top) / h.height) * 2 - 1)]; };
+  measure(); addEventListener("resize", measure); document.fonts?.ready.then(measure); setTimeout(measure, 1500);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 120);
   const loader = new THREE.TextureLoader();
@@ -373,8 +378,12 @@ function cardTunnel(host, custom) {
       const fadeOut = THREE.MathUtils.smoothstep(u.z, -0.4, NEAR);
       // keep the headline clear: fade cards whose screen position crosses the text block
       c.updateMatrixWorld(); _v.setFromMatrixPosition(c.matrixWorld).project(camera);
-      const dx = Math.max(0, Math.abs(_v.x) - CL[0]), dy = Math.max(0, _v.y - CL[2], CL[1] - _v.y);
-      const clear = (0.06 + 0.94 * THREE.MathUtils.smoothstep(Math.hypot(dx, dy), 0, 0.2)) * (Math.abs(_v.x) < 0.32 && _v.y > 0.68 ? 0.08 : 1);
+      // the card's whole projected rectangle must stay clear of the text block
+      if (!c.geometry.boundingBox) c.geometry.computeBoundingBox();
+      const bb = c.geometry.boundingBox; let cx0 = 9, cx1 = -9, cy0 = 9, cy1 = -9;
+      for (let k = 0; k < 4; k++) { _c.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, 0).applyMatrix4(c.matrixWorld).project(camera); cx0 = Math.min(cx0, _c.x); cx1 = Math.max(cx1, _c.x); cy0 = Math.min(cy0, _c.y); cy1 = Math.max(cy1, _c.y); }
+      const sep = TR ? Math.max(TR[0] - cx1, cx0 - TR[1], TR[2] - cy1, cy0 - TR[3]) : 1;
+      const clear = THREE.MathUtils.smoothstep(sep, 0, 0.12) * (Math.abs(_v.x) < 0.32 && _v.y > 0.68 ? 0.08 : 1);
       const o = (1 - fadeIn) * (1 - fadeOut) * clear;
       c.material.uniforms.uO.value = o * Math.min(1, age / 0.6);
       c.material.uniforms.uB.value = u.border * 0.9;
@@ -398,6 +407,11 @@ function boot() {
   const stage = document.getElementById("stage");
   const layerHost = document.getElementById("layers-stage");
   const want = POSTER ? new URLSearchParams(location.search).get("poster") : null;
+  const globeHost = document.getElementById("globe");
+  if (globeHost && !reduce && (!want || want === "globe")) {
+    const go = () => import("./globe.js").then((m) => m.globe(globeHost)).catch(() => {});
+    if (POSTER) go(); else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); go(); } }, { rootMargin: "400px" }).observe(globeHost);
+  }
   const ok = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } })();
   if (!ok || ((reduce || lowPower) && !POSTER)) return; // posters stay
   if (stage && (!want || want === "hero")) hero(stage);

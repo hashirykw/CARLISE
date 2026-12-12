@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (process.env.SITE_URL || "https://carlise.nexlyr.solutions").replace(/\/$/, "");
-const V = "9"; // bump to bust OG/CSS caches
+const V = "11"; // bump to bust OG/CSS caches
 
 const ICONS = `
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -83,8 +83,7 @@ function head(m) {
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/saira-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/archivo-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
 ${m.preload || ""}
 <link rel="stylesheet" href="css/site.css?v=${V}">
 <script type="application/ld+json">${JSON.stringify(m.ld || ORG)}</script>
@@ -138,33 +137,25 @@ ${ICONS}
 
 function footer() {
   return `</main>
-<footer class="ftr">
+<footer class="ftr ftr--slim">
   <div class="wrap">
-    <div class="ftr-cta">
-      <p class="ftr-st">Protect beyond <em>expectation.</em></p>
-      <div class="hero-cta" style="margin-top:0"><a class="btn btn--red" href="contact.html?topic=catalogue">Get the catalogue<svg><use href="#i-arrow"/></svg></a><a class="btn btn--ghost" href="wrap-studio.html">Open the Wrap Studio</a></div>
-    </div>
-    <div class="ftr-top">
-      <div class="ftr-brand">
-        <img class="l-dark" src="img/logo-lockup-dark.webp" width="200" height="58" alt="Carlise Premium Car Film" loading="lazy">
-        <img class="l-light" src="img/logo-lockup-light.webp" width="200" height="58" alt="Carlise Premium Car Film" loading="lazy">
-        <p>Guangdong Carlise Automotive Technology Co., Ltd. Paint protection film manufacturer since 2008, shipping clear PPF, colour PPF, wrap and window film to over 50 countries.</p>
-        <div class="social">
-          <a href="https://www.instagram.com/carliseppf" target="_blank" rel="noopener" aria-label="Carlise on Instagram"><svg><use href="#i-ig"/></svg></a>
-          <a href="https://www.youtube.com/@CARLISEPPF" target="_blank" rel="noopener" aria-label="Carlise on YouTube"><svg><use href="#i-yt"/></svg></a>
-          <a href="https://www.facebook.com/profile.php?id=61579273418603" target="_blank" rel="noopener" aria-label="Carlise on Facebook"><svg><use href="#i-fb"/></svg></a>
-          <a href="https://guangdongkalise.en.alibaba.com" target="_blank" rel="noopener" aria-label="Carlise store on Alibaba"><svg><use href="#i-store"/></svg></a>
-        </div>
+    <div class="fs-row">
+      <a class="fs-brand" href="index.html" aria-label="Carlise home">
+        <img class="l-dark" src="img/logo-word-dark.webp" width="160" height="22" alt="Carlise" loading="lazy">
+        <img class="l-light" src="img/logo-word-light.webp" width="160" height="22" alt="Carlise" loading="lazy">
+      </a>
+      <nav class="fs-nav" aria-label="Footer">
+        <a href="products.html">Films</a><a href="wrap-studio.html">Wrap Studio</a><a href="oem-odm.html">OEM / ODM</a><a href="about.html">Factory</a><a href="oem-odm.html#faq">FAQ</a><a href="contact.html">Contact</a>
+      </nav>
+      <div class="fs-contact"><a href="mailto:Guangdongcalise@gmail.com">Guangdongcalise@gmail.com</a><a href="tel:+8613925829220">+86 139 2582 9220</a></div>
+      <div class="social">
+        <a href="https://www.instagram.com/carliseppf" target="_blank" rel="noopener" aria-label="Carlise on Instagram"><svg><use href="#i-ig"/></svg></a>
+        <a href="https://www.youtube.com/@CARLISEPPF" target="_blank" rel="noopener" aria-label="Carlise on YouTube"><svg><use href="#i-yt"/></svg></a>
+        <a href="https://www.facebook.com/profile.php?id=61579273418603" target="_blank" rel="noopener" aria-label="Carlise on Facebook"><svg><use href="#i-fb"/></svg></a>
+        <a href="https://guangdongkalise.en.alibaba.com" target="_blank" rel="noopener" aria-label="Carlise store on Alibaba"><svg><use href="#i-store"/></svg></a>
       </div>
-      <div><h4>Films</h4><ul>
-        <li><a href="products.html#ppf">Paint protection film</a></li><li><a href="products.html#colour-ppf">Colour PPF</a></li><li><a href="products.html#wrap">Vinyl wrap film</a></li><li><a href="products.html#tint">Window tint</a></li><li><a href="products.html#architectural">Architectural film</a></li></ul></div>
-      <div><h4>Company</h4><ul>
-        <li><a href="about.html">Factory and quality</a></li><li><a href="oem-odm.html">OEM / ODM</a></li><li><a href="oem-odm.html#ordering">MOQ and lead times</a></li><li><a href="oem-odm.html#faq">FAQ</a></li><li><a href="contact.html?topic=swatch">Swatch book</a></li><li><a href="wrap-studio.html">Wrap Studio (3D)</a></li></ul></div>
-      <div><h4>Contact</h4><ul>
-        <li><a href="mailto:Guangdongcalise@gmail.com">Guangdongcalise@gmail.com</a></li><li><a href="tel:+8613925829220">+86 139 2582 9220</a></li><li><a href="contact.html">Qingyuan, Guangdong, China</a></li></ul></div>
     </div>
-    <span class="ftr-big" aria-hidden="true">CARLISE</span>
-    <div class="ftr-legal"><a class="totop" href="#main" aria-label="Back to top"><svg width="14" height="14" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg>Back to top</a><span>© <span data-year>2026</span> Guangdong Carlise Automotive Technology Co., Ltd.</span><span>3D car model: “458 Italia” by vicent091036, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span><span><a href="#" data-cookie-open>Cookie settings</a></span></div>
+    <div class="ftr-legal"><span>© <span data-year>2026</span> Guangdong Carlise Automotive Technology Co., Ltd. · Qingyuan, Guangdong</span><span>3D car model: “458 Italia” by vicent091036, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span><span class="fs-end"><a href="#" data-cookie-open>Cookie settings</a><a class="totop" href="#main" aria-label="Back to top"><svg width="12" height="12" style="transform:rotate(-90deg)"><use href="#i-arrow"/></svg>Top</a></span></div>
   </div>
   <div class="made"><i aria-hidden="true"></i><span>Concept website designed and developed by <a href="https://www.instagram.com/nexlyr.solution" target="_blank" rel="noopener">Nexlyr Solutions</a>, Karachi</span></div>
 </footer>
@@ -243,7 +234,8 @@ function worldMap() {
   const routes = WM.pins.filter((p) => p.id !== "hq").map((p, i) => { const mx = (hq.x + p.x) / 2, my = Math.min(hq.y, p.y) - Math.abs(hq.x - p.x) * 0.28; return `<path class="wm-route" d="M${hq.x} ${hq.y} Q${mx.toFixed(1)} ${my.toFixed(1)} ${p.x} ${p.y}" style="--d:${i * 0.25}s" pathLength="1"/>`; }).join("");
   const pins = WM.pins.map((p) => `<g class="wm-pin${p.id === "hq" ? " wm-pin--hq" : ""}" data-pin="${p.id}" transform="translate(${p.x} ${p.y})"><circle class="wm-ring" r="1.6"/><circle class="wm-dot" r="${p.id === "hq" ? 0.95 : 0.7}"/><text x="${p.id === "nbo" || p.id === "bkk" ? 1.6 : 1.4}" y="${p.id === "irq" ? -1.2 : p.id === "sh" ? -0.9 : 0.6}">${p.name}</text></g>`).join("");
   const legend = WM.pins.map((p) => `<li data-pin="${p.id}"><i></i><b>${p.name}</b><span>${p.note}</span></li>`).join("");
-  return `<svg class="wmap" viewBox="56 10 76 40" role="img" aria-label="Map of Carlise markets: Qingyuan factory, Shanghai, Dubai, Riyadh, Iraq, Nairobi and Bangkok"><g class="wm-dots">${inner}</g><g class="wm-routes">${routes}</g><g class="wm-pins">${pins}</g></svg><template data-legend-src>${legend}</template>`;
+  const pinData = JSON.stringify(WM.pins.map(({ id, name, lat, lng }) => ({ id, name, lat: +lat.toFixed(2), lng: +lng.toFixed(2) }))).replace(/'/g, "&#39;");
+  return `<div class="globe" id="globe" data-pins='${pinData}' aria-label="3D globe of Carlise markets. Drag to spin."><svg class="wmap" viewBox="56 10 76 40" role="img" aria-label="Map of Carlise markets: Qingyuan factory, Shanghai, Dubai, Riyadh, Iraq, Nairobi and Bangkok"><g class="wm-dots">${inner}</g><g class="wm-routes">${routes}</g><g class="wm-pins">${pins}</g></svg></div><template data-legend-src>${legend}</template>`;
 }
 
 const pagesDir = join(ROOT, "src/pages");
