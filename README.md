@@ -6,6 +6,15 @@ Live: https://carlise.nexlyr.solutions
 
 Version 2 is a full B2B redesign for distributors, installer networks, private label brands and building contractors: spec sheets, order terms, private label process, distribution programme and a quote request form. Static site, no framework, no server.
 
+## Versions
+
+The site carries both designs, with a **V1 / V2 switch** in the header of every page:
+
+- **V2 (root, `/`)**: the B2B redesign below. This is the live, indexed site.
+- **V1 (`/v1/`)**: the original concept with the 3D hero, scroll story and Wrap Studio, kept as a frozen snapshot. Its pages are `noindex` and point their canonical at the V2 equivalents, so Google only ranks V2. V1 has its own `css/`, `js/` (three.js bundle, Draco decoder, Lenis), `models/`, `fonts/` and `og/` inside `v1/`, and shares `img/` and `vid/` with V2.
+
+The switch links each page to its counterpart (Films to Films, Private label to OEM / ODM, and so on); pages without a counterpart go to the other version's home.
+
 ## Pages
 
 | File | What it is |
@@ -20,11 +29,11 @@ Version 2 is a full B2B redesign for distributors, installer networks, private l
 
 Every page has the Nexlyr credit bar, a light / dark theme button, cookie consent (analytics only load after consent) and the Carlise assistant.
 
-`wrap-studio.html` was retired; `vercel.json` redirects old links to the colour PPF section.
+The Wrap Studio now lives at `v1/wrap-studio.html`; the old root link `/wrap-studio.html` redirects to V2's colour PPF section (`vercel.json`).
 
 ## Editing
 
-Edit the files in `src/pages/`, then run `node src/build.mjs`. Header, footer, assistant, cookie bar, the price-list band and the markets map live once in `src/build.mjs`, so a change there updates every page. You can also edit the built `.html` files directly; the next build overwrites them.
+V2: edit the files in `src/pages/`, then run `node src/build.mjs`. V1 is static: edit `v1/*.html` directly. Header, footer, assistant, cookie bar, the price-list band and the markets map live once in `src/build.mjs`, so a change there updates every page. You can also edit the built `.html` files directly; the next build overwrites them.
 
 **Settings** (top of `js/site.js`, in `CONFIG`):
 - `email`, `phone`: used by the assistant and the quote form

@@ -701,3 +701,24 @@ textarea.input{min-height:140px;resize:vertical;line-height:1.5}
 .fig--narrow{max-width:400px;width:100%;justify-self:end}
 @media (max-width:700px){.map .pin text{display:none}.map .pin rect{transform:scale(1.4)}}
 @media (max-width:380px){.nx-short{display:none}.nx{gap:var(--space-sm)}}
+
+/* version switch (V1 = original concept, V2 = B2B redesign) */
+.vsw{display:inline-grid;grid-template-columns:1fr 1fr;height:40px;border:1px solid var(--color-rule-strong);border-radius:var(--radius-sm);overflow:hidden;font-family:var(--font-mono);font-size:var(--text-xs);font-weight:500;flex:none}
+.vsw a,.vsw span{display:grid;place-items:center;min-width:40px;padding:0 var(--space-sm);color:var(--color-ink-2);white-space:nowrap;transition:background-color var(--dur) var(--ease-out),color var(--dur) var(--ease-out)}
+.vsw a:hover{background:var(--color-paper-2);color:var(--color-ink)}
+.vsw [aria-current]{background:var(--color-ink);color:var(--color-paper)}
+.vsw a:focus-visible{outline-offset:-3px}
+@media (max-width:420px){
+  .hdr-in{gap:var(--space-sm)}
+  .brand img{height:18px}
+  .hdr-end{gap:6px}
+  .vsw a,.vsw span{min-width:34px;padding:0 8px}
+}
+@media (max-width:360px){
+  .hdr-in{gap:var(--space-xs)}
+  .brand img{height:16px}
+  .hdr-end{gap:4px}
+  .hdr-end .icon-btn,.vsw{height:36px}
+  .hdr-end .icon-btn{width:36px}
+  .vsw a,.vsw span{min-width:30px;padding:0 6px}
+}
