@@ -404,7 +404,7 @@ function boot() {
   const tunnel = document.getElementById("tunnel");
   if (tunnel && (!want || want === "tunnel")) cardTunnel(tunnel);
   const storyHost = document.getElementById("story-stage");
-  if (storyHost && (!want || want === "story")) import("./car.js").then((m) => m.carStory(storyHost)).catch((e) => console.warn("3D story unavailable", e));
+  if (storyHost && (!want || want === "story")) import("./story.js").then((m) => m.carStory(storyHost)).catch((e) => console.warn("3D story unavailable", e));
   document.querySelectorAll("[data-tunnel]").forEach((h) => { if (!want || want === "tunnel") cardTunnel(h, h.dataset.tunnel ? h.dataset.tunnel.split(",") : undefined); });
   document.querySelectorAll("[data-car]").forEach((host) => {
     if (want && want !== "car") return;
