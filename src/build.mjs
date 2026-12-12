@@ -174,7 +174,9 @@ ${m.preload || ""}
 }
 
 /* ---------- header ---------- */
-function header(active) {
+const V1 = { "/": "v1/index.html", "/products.html": "v1/products.html", "/oem-odm.html": "v1/oem-odm.html", "/about.html": "v1/about.html", "/contact.html": "v1/contact.html" };
+function header(active, path) {
+  const vsw = `<nav class="vsw" aria-label="Site version"><a href="${V1[path] || "v1/index.html"}" title="See the original version">V1</a><span aria-current="page">V2</span></nav>`;
   const items = NAV.map(([id, href, label, mega]) => {
     const cur = id === active ? ' aria-current="page"' : "";
     if (mega) return `<li><a class="nav-a" href="${href}"${cur} data-mega-btn aria-expanded="false" aria-controls="mega">${label}${ic("i-down", 12)}</a><div class="mega" id="mega">${MEGA}</div></li>`;
@@ -190,6 +192,7 @@ ${ICONS}
     <a class="brand" href="index.html" aria-label="Carlise home"><img class="logo-on-light" src="img/logo-word-light.webp" width="164" height="22" alt="Carlise"><img class="logo-on-dark" src="img/logo-word-dark.webp" width="164" height="22" alt="Carlise"></a>
     <nav class="nav-wrap" aria-label="Main"><ul class="nav">${items}</ul></nav>
     <div class="hdr-end">
+      ${vsw}
       <button class="icon-btn theme-btn" type="button" data-theme-toggle aria-label="Switch to dark theme"><svg class="i-sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="i-moon" aria-hidden="true"><use href="#i-moon"/></svg></button>
       <a class="btn btn--primary btn--sm" href="contact.html?topic=catalogue">Request a quote</a>
       <button class="icon-btn burger" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mnav"><i></i></button>
@@ -268,7 +271,7 @@ for (const f of readdirSync(pagesDir).filter((f) => f.endsWith(".html"))) {
     const qa = [...body.matchAll(/<summary>(.*?)<i><\/i><\/summary><div class="ans"><p>(.*?)<\/p>/gs)].map(([, q, a]) => ({ "@type": "Question", name: q.trim(), acceptedAnswer: { "@type": "Answer", text: a.replace(/<[^>]+>/g, "").trim() } }));
     if (qa.length) m.faq = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: qa };
   }
-  const html = head(m) + "\n" + header(m.active) + "\n" + body.trim() + "\n" + footer();
+  const html = head(m) + "\n" + header(m.active, m.path || "/") + "\n" + body.trim() + "\n" + footer();
   writeFileSync(join(ROOT, f), html);
   if (!m.noindex) urls.push(SITE + (m.path || "/"));
   console.log("built", f);
