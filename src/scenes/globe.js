@@ -29,7 +29,7 @@ export default function (host) {
       update(dt, t, still) {
         if (!still) run += dt; dr = still ? 1 : Math.min(1.02, dr + dt * 0.5); d.x = damp(d.x, d.tx, 6, dt); d.y = damp(d.y, d.ty, 6, dt);
         world.rotation.set(0.3 + d.y, -((w / h > 1.05 ? 76 : 97) + 90) * D + d.x + Math.sin(run * 0.12) * 0.09, 0); world.updateMatrixWorld();
-        camera.position.set(0, 0.02, w / h > 1 ? 4.85 : 4.85 / Math.max(0.72, w / h)); camera.lookAt(0, 0.02, 0);
+        camera.position.set(0, 0.02, w / h > 1 ? 5.45 : 4.85 / Math.max(0.72, w / h)); camera.lookAt(0, 0.02, 0);
         routes.forEach((r) => { r.uniforms.t.value = run; r.uniforms.d.value = dr; });
         marks.forEach((m, i) => { const l = labels[i]; if (!l) return; m.getWorldPosition(v); n.copy(v).normalize(); const f = n.dot(n.set(camera.position.x - v.x, camera.position.y - v.y, camera.position.z - v.z).normalize()); m.getWorldPosition(v); const facing = v.clone().normalize().dot(camera.position.clone().sub(v).normalize()); v.project(camera); l.style.transform = `translate(${((v.x + 1) / 2) * w}px,${((1 - v.y) / 2) * h}px)`; l.style.opacity = clamp(facing * 5 - 0.3); });
       },

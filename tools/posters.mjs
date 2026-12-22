@@ -1,7 +1,7 @@
 // renders each 3D scene to a transparent still, used before WebGL starts and where it is unavailable
 import {launch} from './shot.mjs';import {serve} from './serve.mjs';import fs from 'fs';import {execSync} from 'child_process';
 const s=await serve(),b=await launch();
-const jobs=[['line','line',1600,900,''],['range','range',1600,760,'sel=1'],['heal','heal',1600,900,''],['label','label',1400,900,''],['globe','globe',1000,900,'']].flatMap(([n,o,w,h,q])=>['light','dark'].map(t=>[n,`p-${o}-${t}`,w,h,q,t])).concat(['light','dark'].map(t=>['line',`p-line-m-${t}`,430,860,'',t]));
+const jobs=[['range','range',1600,760,'sel=1'],['heal','heal',1600,900,''],['label','label',1400,900,''],['globe','globe',1000,900,'']].flatMap(([n,o,w,h,q])=>['light','dark'].map(t=>[n,`p-${o}-${t}`,w,h,q,t]));
 for(const [n,o,w,h,q,t] of jobs){if(process.argv[2]&&!o.includes(process.argv[2]))continue;const p=await b.newPage({viewport:{width:w,height:h},deviceScaleFactor:o.includes('-m-')?2:1.25});p.on('pageerror',e=>console.log(o,e.message));await p.goto(`http://localhost:${s.port}/_t.html?s=${n}&theme=${t}&${q}`);await p.waitForFunction(()=>document.title=='ok',{timeout:90000});const d=await p.evaluate(()=>{S.renderer.setPixelRatio(devicePixelRatio);S.renderer.setSize(innerWidth,innerHeight,false);S.frame(0,.016);return S.renderer.domElement.toDataURL('image/png')});fs.writeFileSync('/tmp/a.png',Buffer.from(d.split(',')[1],'base64'));execSync(`python3 -c "
 from PIL import Image;im=Image.open('/tmp/a.png');im=im.resize((${o.includes('-m-')?860:1600},round(im.height*${o.includes('-m-')?860:1600}/im.width)),Image.LANCZOS);im.save('img/${o}.webp',quality=80,method=6)"`);console.log(o,fs.statSync(`img/${o}.webp`).size);await p.close()}
 await b.close();s.close();

@@ -1,5 +1,5 @@
-/* Carlise V3 behaviour. Built by Nexlyr Solutions. */
-import { LINES, SITE } from "./data.mjs";
+/* Carlise site behaviour. Built by Nexlyr Solutions. */
+import { LINES, SITE, DESK } from "./data.mjs";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -23,21 +23,14 @@ bg?.addEventListener("click", () => menu(bg.getAttribute("aria-expanded") !== "t
 /* cookies */
 const ck = $("[data-ck]"); let consent = store.get("cl-consent");
 const ga = () => { if (consent !== "all" || !CONFIG.gaId || window.gtag) return; const s = document.createElement("script"); s.async = true; s.src = "https://www.googletagmanager.com/gtag/js?id=" + CONFIG.gaId; document.head.append(s); window.dataLayer = []; window.gtag = function () { dataLayer.push(arguments); }; gtag("js", new Date()); gtag("config", CONFIG.gaId); };
-if (!consent) setTimeout(() => ck.classList.add("on"), 2200); ga();
+if (!consent) setTimeout(() => ck.classList.add("on"), 2600); ga();
 ck.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; const set = $("[data-ck-set]", ck);
   if ("ckMore" in b.dataset) { if (set.hidden) { set.hidden = false; b.textContent = "Save choice"; return; } consent = $("#ck-an").checked ? "all" : "none"; } else consent = b.dataset.ckV;
   store.set("cl-consent", consent); ck.classList.remove("on"); ga(); });
 $("[data-ck-open]")?.addEventListener("click", () => ck.classList.add("on"));
 
-/* headings stretch into width, line by line, the way film is pulled over a panel */
-const stretch = (h) => {
-  const text = h.textContent, r = document.createRange(), n = h.firstChild; if (!n || n.nodeType !== 3 || h.childNodes.length > 1) return;
-  const lines = []; let topY = null, cur = ""; text.split(/(\s+)/).reduce((i, w) => { if (w.trim()) { r.setStart(n, i); r.setEnd(n, i + w.length); const y = Math.round(r.getBoundingClientRect().top); if (topY !== null && Math.abs(y - topY) > 6) { lines.push(cur); cur = ""; } topY = y; } cur += w; return i + w.length; }, 0); lines.push(cur);
-  const H = h.offsetHeight; h.style.minHeight = H + "px"; h.setAttribute("aria-label", text); h.innerHTML = lines.map((l) => `<span class="ln" aria-hidden="true">${l.trim().replace(/&/g, "&amp;")}</span>`).join("");
-  const an = $$(".ln", h).map((l, i) => l.animate([{ fontStretch: "75%", opacity: 0, letterSpacing: "-.06em" }, { opacity: 1, offset: 0.35 }, { fontStretch: "118%", opacity: 1, letterSpacing: "-.032em" }], { duration: 1050, delay: i * 90, easing: "cubic-bezier(.16,.84,.24,1)", fill: "both" }));
-  Promise.allSettled(an.map((a) => a.finished)).then(() => { h.textContent = text; h.removeAttribute("aria-label"); h.style.minHeight = ""; });
-};
-if (!reduce && "animate" in Element.prototype) document.fonts.ready.then(() => { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); stretch(e.target); } }), { rootMargin: "0px 0px -12% 0px" }); $$("[data-stretch]").forEach((h) => io.observe(h)); });
+/* headings are squeegeed on, once */
+if (!reduce && CSS.registerProperty) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.remove("prew"); e.target.classList.add("wipe"); e.target.addEventListener("animationend", () => e.target.classList.remove("wipe"), { once: true }); } }), { rootMargin: "0px 0px -8% 0px" }); $$("[data-wipe]").forEach((h) => { if (h.getBoundingClientRect().top > innerHeight) { h.classList.add("prew"); io.observe(h); } }); }
 
 /* 3D scenes load when they come near */
 /* devices that would draw WebGL on the CPU get the rendered stills instead of a slideshow */
@@ -51,27 +44,21 @@ if (gl) {
 
 /* smooth wheel scrolling on desktop */
 let lenis; if (!reduce && matchMedia("(pointer:fine)").matches) import(new URL("js/lenis.js", document.baseURI).href).then(({ default: L }) => { lenis = new L({ lerp: 0.11, wheelMultiplier: 1 }); const f = (t) => { lenis.raf(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
-document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (!a || a.hash.length < 2) return; const t = $(a.hash); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, { offset: a.hash === "#quote" ? 0 : -90, duration: 1.4 }) : t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); t.tabIndex = -1; t.focus({ preventScroll: true }); });
+document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (!a || a.hash.length < 2) return; const t = $(a.hash); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, { offset: a.hash === "#quote" ? 0 : -76, duration: 1.4 }) : t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); t.tabIndex = -1; t.focus({ preventScroll: true }); });
 
-/* scroll story */
-const story = $("[data-story]"), ui = $("[data-line-ui]");
-if (story && gl) {
-  const beats = $$(".beat", ui), hol = $(".hollow", ui), li = $$(".lay li", ui), svg = $(".lead-lines", ui), gs = $$("g", svg);
-  const W = [[-1, -1, 0.09, 0.16], [0.25, 0.31, 0.61, 0.67], [0.78, 0.86, 2, 3]], cl = (v) => Math.min(1, Math.max(0, v));
-  const paint = (p) => {
-    beats.forEach((b, i) => { const [a, c, d, e] = W[i]; const o = Math.min(a < 0 ? 1 : cl((p - a) / (c - a)), cl((e - p) / (e - d))); b.style.opacity = o; b.style.visibility = o > 0.01 ? "visible" : "hidden"; b.style.transform = `translateY(${(p < c ? 1 - o : o - 1) * 34}px)`; });
-    const h = cl((p - 0.72) / 0.12); hol.style.opacity = h; hol.style.fontStretch = 75 + 50 * h + "%";
-    const on = [p > 0.29, p > 0.35, p > 0.42, p > 0.49]; const cur = on.lastIndexOf(true); li.forEach((l, i) => { l.classList.toggle("on", on[i]); l.classList.toggle("cur", i === Math.max(0, cur)); });
-  };
-  const pr = () => { const r = story.getBoundingClientRect(); return cl(-r.top / Math.max(1, r.height - innerHeight)); };
-  let q = 0; const tick = () => { q = 0; paint(pr()); }; addEventListener("scroll", () => (q ||= requestAnimationFrame(tick)), { passive: true }); addEventListener("resize", tick); tick();
-  ui.addEventListener("line", ({ detail: { p, anchors, shut } }) => {
-    if (innerWidth < 761 || innerWidth <= innerHeight * 1.25) return; const b = ui.getBoundingClientRect();
-    gs.forEach((g, i) => { const on = p > [0.29, 0.35, 0.42, 0.49][i] && p < 0.64; g.style.opacity = on ? Math.min(1, shut * 1.2) : 0; if (!on) return; const r = li[i].getBoundingClientRect(), x0 = r.right - b.left + 14, y0 = r.top - b.top + 27, a = anchors[i], mx = Math.max(x0 + 20, a.x - 46); g.firstElementChild.setAttribute("d", `M${x0} ${y0}H${mx - Math.abs(a.y - y0) * 0.5 > x0 ? mx - Math.abs(a.y - y0) * 0.5 : x0 + 10}L${mx} ${a.y}H${a.x}`); g.lastElementChild.setAttribute("cx", a.x); g.lastElementChild.setAttribute("cy", a.y); });
-  });
-}
+/* scroll: the walk through the hall, then the tour of the floor */
+const cl = (v) => Math.min(1, Math.max(0, v)), hero = $("[data-hero]"), tourEl = $("[data-tour]");
+const onScroll = []; let sq = 0; const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
+if (hero && !reduce) { const hc = $("[data-hc]", hero), wk = $("[data-walk]", hero);
+  onScroll.push(() => { const r = hero.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); const a = cl(1 - (p - 0.12) / 0.26), b = cl((p - 0.46) / 0.2); hc.style.opacity = a; hc.style.visibility = a > 0.01 ? "" : "hidden"; hc.style.transform = `translateY(${(1 - a) * -26}px)`; wk.style.opacity = b; wk.style.visibility = b > 0.01 ? "visible" : ""; wk.style.transform = `translateY(${(1 - b) * 22}px)`; }); }
+{ const d = $("[data-desk]"), box = $(".hero,.phx"); if (d && box) onScroll.push(() => d.classList.toggle("mini", box.getBoundingClientRect().bottom > innerHeight * 0.5)); }
+if (tourEl) { const li = $$(".tl li", tourEl), tl = $(".tl", tourEl), N = li.length; let cur = 0; const pinned = () => getComputedStyle($(".tpin", tourEl)).position === "sticky";
+  const set = (k) => { if (k === cur) return; li.forEach((l, i) => { l.classList.toggle("on", i === k); l.classList.toggle("pa", i < k); }); cur = k; };
+  onScroll.push(() => { if (!pinned()) return; const r = tourEl.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); tl.style.setProperty("--p", p.toFixed(4)); set(Math.min(N - 1, Math.floor(p * N))); });
+  tl.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (!b || !pinned()) return; const r = tourEl.getBoundingClientRect(), y = scrollY + r.top + ((+b.dataset.step + 0.5) / N) * (r.height - innerHeight); lenis ? lenis.scrollTo(y, { duration: 1.1 }) : scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" }); }); }
+if (onScroll.length) { addEventListener("scroll", () => (sq ||= requestAnimationFrame(runScroll)), { passive: true }); addEventListener("resize", runScroll); runScroll(); }
+
 const press = (list, b) => list.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-const films = $$("[data-film]"); films.forEach((b) => b.addEventListener("click", () => { press(films, b); $("[data-film-name]").textContent = b.ariaLabel || b.getAttribute("aria-label"); emit("film", b.dataset.film); }));
 
 /* film range */
 $$("[data-range]").forEach((rg) => {
@@ -101,7 +88,7 @@ if (lf) {
 let Q = { n: {}, c: {}, note: "" }; try { Q = { ...Q, ...JSON.parse(store.get("cl-quote") || "{}") }; } catch {}
 const saveQ = () => { store.set("cl-quote", JSON.stringify(Q)); const k = LINES.filter((l) => Q.n[l.id] > 0).length; $$("[data-count]").forEach((b) => { if (b.textContent !== String(k)) { b.textContent = k; b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); } }); draw(); };
 const qf = $("[data-quote]"), T = $("[data-toast]"); let tt; const toast = (m) => { $("span", T).textContent = m; T.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => T.classList.remove("on"), 3600); };
-const sheetText = () => { const v = (i) => $("#" + i)?.value.trim() || ""; const rows = LINES.filter((l) => Q.n[l.id] > 0).map((l) => `- ${l.name}: ${Q.n[l.id]} ${l.unit}${l.id === "colour" && Object.keys(Q.c).length ? ` (${Object.entries(Q.c).map(([a, b]) => `${a} × ${b}`).join(", ")})` : ""}`); return [`Hello Carlise, please quote:`, rows.length ? rows.join("\n") : "- Catalogue and trade price list", "", v("q-co") && `Company: ${v("q-co")}`, v("q-ct") && `Country: ${v("q-ct")}`, v("q-em") && `Email: ${v("q-em")}`, v("q-ty") && `We are: ${v("q-ty")}`, v("q-dt") && `Delivery: ${v("q-dt")}`, v("q-no") && `Notes: ${v("q-no")}`].filter((x) => x !== false && x !== "").join("\n"); };
+const sheetText = () => { const v = (i) => $("#" + i)?.value.trim() || ""; const rows = LINES.filter((l) => Q.n[l.id] > 0).map((l) => `- ${l.name}: ${Q.n[l.id]} ${l.unit}${l.id === "colour" && Object.keys(Q.c).length ? ` (${Object.entries(Q.c).map(([a, b]) => `${a} × ${b}`).join(", ")})` : ""}`); return [`Hello Carlise, please quote:`, rows.length ? rows.join("\n") : "- Catalogue and trade price list", "", v("q-co") && `Company: ${v("q-co")}`, v("q-ct") && `Country: ${v("q-ct")}`, v("q-em") && `Email: ${v("q-em")}`, v("q-ty") && `We are: ${v("q-ty")}`, v("q-dt") && `Delivery: ${v("q-dt")}`, $("#q-kit")?.checked && "Please include a free sample kit.", v("q-no") && `Notes: ${v("q-no")}`].filter((x) => x !== false && x !== "").join("\n"); };
 function draw() {
   if (!qf) return; let rolls = 0, lines = 0, days = -1, lead = "Add a film";
   LINES.forEach((l) => { const n = Q.n[l.id] || 0, r = $(`[data-row="${l.id}"]`, qf), i = $("input", r), s = $("[data-state]", r); if (document.activeElement !== i) i.value = n; if (n) { lines++; if (l.unit === "rolls") rolls += n; if (l.days > days) { days = l.days; lead = l.id === "arch" ? "Per project" : l.lead; } }
@@ -111,7 +98,7 @@ function draw() {
 }
 const setN = (id, n) => { Q.n[id] = Math.max(0, Math.min(9999, Math.round(n) || 0)); if (id === "colour" && !Q.n[id]) Q.c = {}; saveQ(); };
 if (qf) {
-  if (Q.note) $("#q-no").value = Q.note; const kept = ["q-co", "q-ct", "q-em"]; try { const v = JSON.parse(sessionStorage.getItem("cl-who") || "{}"); kept.forEach((k) => v[k] && ($("#" + k).value = v[k])); qf.addEventListener("input", () => sessionStorage.setItem("cl-who", JSON.stringify(Object.fromEntries(kept.map((k) => [k, $("#" + k).value]))))); } catch {} const em = $("#q-em"), er = $("#q-err"), sy = $("[data-say]");
+  if (Q.note) $("#q-no").value = Q.note; const kit = $("#q-kit"); kit.checked = !!Q.kit; kit.addEventListener("change", () => { Q.kit = kit.checked; saveQ(); }); const kept = ["q-co", "q-ct", "q-em"]; try { const v = JSON.parse(sessionStorage.getItem("cl-who") || "{}"); kept.forEach((k) => v[k] && ($("#" + k).value = v[k])); qf.addEventListener("input", () => sessionStorage.setItem("cl-who", JSON.stringify(Object.fromEntries(kept.map((k) => [k, $("#" + k).value]))))); } catch {} const em = $("#q-em"), er = $("#q-err"), sy = $("[data-say]");
   $$("[data-row]", qf).forEach((r) => { const l = LINES.find((x) => x.id === r.dataset.row), i = $("input", r); r.addEventListener("click", (e) => { const d = e.target.dataset?.d; if (!d) return; const n = Q.n[l.id] || 0; setN(l.id, +d > 0 && !n && l.min > 1 ? l.min : +d < 0 && n === l.min && l.min > 1 ? 0 : n + d * l.step); }); i.addEventListener("input", () => setN(l.id, +i.value)); i.addEventListener("focus", () => i.select()); i.addEventListener("blur", draw); });
   qf.addEventListener("input", (e) => { if (e.target.id === "q-no") Q.note = e.target.value, store.set("cl-quote", JSON.stringify(Q)); if (e.target.id === "q-em" && !er.hidden && em.validity.valid) { er.hidden = true; em.removeAttribute("aria-invalid"); } draw(); }); qf.addEventListener("change", draw); qf.addEventListener("submit", (e) => e.preventDefault());
   $$("[data-send]", qf).forEach((b) => b.addEventListener("click", async (e) => { draw(); const bad = b.dataset.send !== "copy" && (!em.value ? "Add your email so export sales can reply." : !em.validity.valid ? "Enter an email like name@company.com." : ""); if (bad) { e.preventDefault(); er.textContent = bad; er.hidden = false; em.setAttribute("aria-invalid", "true"); em.focus(); return; }
@@ -119,6 +106,43 @@ if (qf) {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-add]"); if (!b) return; const l = LINES.find((x) => x.id === b.dataset.add), c = b.dataset.colour, n = Q.n[l.id] || 0; if (c) { Q.c[c] = (Q.c[c] || 0) + 1; setN(l.id, n + 1); } else setN(l.id, n ? n + l.step : l.min || l.step); toast(`${c || l.name}: ${Q.n[l.id]} ${l.unit}${c ? " of colour PPF" : ""} on your sheet.`.replace("1 rolls", "1 roll")); });
 saveQ();
+
+/* buyers: the photo follows the open row */
+$$("[data-by]").forEach((by) => { const im = $$(".bp img", by); $$("details", by).forEach((d) => d.addEventListener("toggle", () => { if (!d.open) return; const k = +d.dataset.i; im.forEach((m, i) => { m.classList.toggle("pa", m.classList.contains("on") && i !== k); m.classList.toggle("on", i === k); }); })); });
+
+/* photo viewer */
+const zooms = $$("[data-zoom]"); if (zooms.length) {
+  const ic = (d) => `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
+  const lx = document.createElement("dialog"); lx.className = "lx"; lx.setAttribute("aria-label", "Photo viewer"); lx.innerHTML = `<div class="pic"><img alt=""></div><p class="cp"><b></b><span></span></p><button class="ic x" type="button" aria-label="Close">${ic("M4 4l10 10M14 4L4 14")}</button><button class="ic pv" type="button" aria-label="Previous photo">${ic("M11 3L5 9l6 6")}</button><button class="ic nx" type="button" aria-label="Next photo">${ic("M7 3l6 6-6 6")}</button>`; document.body.append(lx);
+  let k = 0; const show = (i) => { k = (i + zooms.length) % zooms.length; const z = zooms[k], m = $("img", lx); m.src = z.dataset.zoom; m.alt = $("img", z).alt; $("b", lx).textContent = z.dataset.t; $(".cp span", lx).textContent = `${z.dataset.d}, ${k + 1} of ${zooms.length}`; };
+  zooms.forEach((z, i) => z.addEventListener("click", () => { show(i); lx.showModal(); lenis?.stop(); })); lx.addEventListener("close", () => { lenis?.start(); zooms[k].focus({ preventScroll: true }); });
+  lx.addEventListener("click", (e) => { if (e.target.closest(".nx")) show(k + 1); else if (e.target.closest(".pv")) show(k - 1); else if (e.target.closest(".x") || !e.target.closest("img,.cp")) lx.close(); });
+  lx.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") show(k + 1); if (e.key === "ArrowLeft") show(k - 1); });
+}
+const fill = (r) => r.style.setProperty("--v", ((r.value - r.min) / (r.max - r.min)) * 100 + "%");
+
+/* roll planner */
+const pf = $("[data-plan]"); if (pf) { let len = 15, id = "colour"; const c = $("#pl-c"), m = $("#pl-m"), n = $("#pl-n"); let rolls = 0;
+  const calc = () => { const cars = Math.max(0, +c.value || 0), per = Math.max(0, +m.value || 0), mo = +n.value, tot = cars * per * mo; rolls = Math.ceil(tot / len); $("[data-pn]").textContent = mo; $("[data-pr]").textContent = rolls === 1 ? "1 roll" : `${rolls} rolls`; $("[data-pt]").textContent = `${cars * mo} cars, ${tot.toLocaleString("en")} m of film`; fill(n); };
+  pf.addEventListener("input", calc); pf.addEventListener("click", (e) => { const b = e.target.closest("[data-len]"); if (!b) return; len = +b.dataset.len; id = b.dataset.id; press($$("[data-len]", pf), b); calc(); });
+  pf.addEventListener("submit", (e) => { e.preventDefault(); if (!rolls) return; setN(id, rolls); toast(`${id === "colour" ? "Colour PPF" : "Vinyl wrap"}: ${rolls} ${rolls === 1 ? "roll" : "rolls"} on your sheet.`); }); calc(); }
+
+/* tint viewer: transmitted light is linear, screens are not */
+const vb = $("[data-vlt]"); if (vb) { const r = $("#vl"), p = $(".vlt i", vb), t = $("[data-vn]"); const go = () => { p.style.opacity = (1 - Math.pow(r.value / 100, 1 / 2.2)).toFixed(3); t.textContent = r.value + "% VLT"; fill(r); }; r.addEventListener("input", go); go(); }
+
+/* export desk */
+const dk = $("[data-desk]"); if (dk) {
+  const b = $(".db", dk), pn = $(".dp", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk); let ct;
+  const time = () => (clk.textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" }).format(new Date()) + " in Qingyuan"); time();
+  const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); pn.setAttribute("aria-hidden", !o); clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (matchMedia("(pointer:fine)").matches) inp.focus({ preventScroll: true }); } };
+  b.addEventListener("click", () => open(!dk.classList.contains("on"))); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
+  const say = (t, me) => { const p = document.createElement("p"); if (me) { p.className = "me"; p.textContent = t; } else p.innerHTML = t; log.append(p); log.scrollTop = log.scrollHeight; };
+  const wa = (q) => `https://wa.me/${SITE.wa}?text=${encodeURIComponent("Hello Carlise, " + q)}`;
+  const answer = (q) => { const w = q.toLowerCase().match(/[a-z]+/g) || []; let best = null, top = 0; DESK.forEach((d) => { const ks = d[1].split(" "), n = w.reduce((a, x) => a + (ks.includes(x) ? (x.length > 3 ? 2 : 1) : 0), 0); if (n > top) { top = n; best = d; } }); return top > 1 ? best[2] : `I don't have that one. <a href="${wa(q)}" target="_blank" rel="noopener">Ask export sales on WhatsApp</a> and a person will answer.`; };
+  const ask = (q, a) => { say(q, true); setTimeout(() => say(a), reduce ? 0 : 320); };
+  dk.addEventListener("click", (e) => { const c = e.target.closest("[data-ask]"); if (c) { const d = DESK[+c.dataset.ask]; ask(d[0], d[2]); } });
+  fm.addEventListener("submit", (e) => { e.preventDefault(); const q = inp.value.trim(); if (!q) return; inp.value = ""; ask(q, answer(q)); });
+}
 
 /* themed dropdown on top of a native select */
 $$("select[data-dd]").forEach((s) => {

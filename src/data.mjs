@@ -24,3 +24,38 @@ export const FAQ2 = [
   ["What if a roll arrives damaged?", "Rolls with manufacturing defects or shipping damage are replaced or refunded. Send photos and the roll label to your account manager."],
   ["Can I visit the factory?", "Yes. Buyers visit us in Qingyuan, about an hour from Guangzhou, by appointment."],
 ];
+
+/* real photographs published by Carlise */
+export const CARS = [
+  ["x-car-chameleon", 1400, 733, "Chameleon", "Colour-shift film, side view", "w"],
+  ["x-car-red", 1200, 878, "Ferrari Red", "Colour PPF, TPU"],
+  ["x-car-forged2", 1000, 1000, "Sparkle silver", "Vinyl wrap"],
+  ["x-car-blue", 1000, 857, "Black Crystal Blue", "Colour PPF, TPU"],
+  ["x-car-purple", 1000, 1003, "Midnight Purple", "Colour PPF"],
+  ["x-car-pink-close", 1200, 809, "Pink gloss", "Colour film, close up", "w"],
+  ["x-car-green", 1000, 999, "Deep green", "Colour PPF, wet-look TPU"],
+  ["x-car-mirror", 1100, 889, "Chameleon", "Mirror and A-pillar"],
+  ["x-car-lilac", 1200, 899, "Silver Purple", "Colour PPF, TPU"],
+  ["x-carbon-interior", 1000, 737, "Gold carbon fibre", "Vinyl wrap on trim"],
+];
+export const TOUR = [
+  ["Coating", "Clear TPU made with U.S. raw material gets its top coat and adhesive in the dust-free hall. Thickness, gloss and haze are read on the line.", "x-hall-card", 1400, 817, "Coating line behind glass in the Carlise dust-free hall"],
+  ["Slitting", "Wide master rolls are cut to 1.52 m, or to the width you order, on German-built machines.", "x-slit", 1500, 931, "Operators in clean-room coats running a slitting machine"],
+  ["Winding", "Film is wound on thick paper cores at 15 m, 28 m or your own length.", "x-cores2", 934, 568, "Rows of finished film rolls standing on the factory floor"],
+  ["Testing", "Self-healing, scratch, puncture, tear, adhesion and peel. Every roll leaves with a batch label.", "x-test", 1152, 842, "Metal brush leaving circular scratches on a coated panel during a self-healing test"],
+  ["Boxed stock", "Packed in Carlise cartons or in yours. Stock colours ship from a single roll.", "x-stock2", 928, 561, "Warehouse shelves stacked with red and black CLS film cartons"],
+];
+/* answers for the export desk: keywords, reply */
+export const DESK = [
+  ["Minimum order", "minimum moq order small quantity how many rolls single one roll", "Stock colour PPF ships from 1 roll. Clear PPF starts at 5–10 rolls, wrap and window tint at 10–20 rolls. Architectural film is quoted per project."],
+  ["Lead time", "lead time long production days when ready fast delivery stock", "Wrap takes 3–7 days, clear PPF 5–12 days and window tint 5–10 days. Stock colours ship straight away. Custom work can take longer and is confirmed on your proforma invoice."],
+  ["Private label", "private label logo brand oem odm own name carton box print design", "Yes. We print your logo on the liner, core, cartons and labels, and match colour, thickness, width and VLT. You approve a sample before production. <a href=\"private-label.html\">Try your name on a carton</a>."],
+  ["Free samples", "sample samples test swatch book kit try", "Sample kits are free for distributors, and the swatch set comes as Book A and Book B. Tick “free sample kit” on the <a href=\"contact.html\">quote sheet</a>."],
+  ["Prices", "price prices cost how much quote quotation list rate usd dollar cheap", "Prices depend on the film, quantity and destination, so export sales quotes each order. Add your rolls to the <a href=\"contact.html\">quote sheet</a> and send it on WhatsApp."],
+  ["Shipping", "ship shipping freight ddp duty duties customs sea air dhl container port fob cif country", "Sea, air, express and rail. Duties-paid (DDP) delivery covers the USA, Europe, the Middle East and Southeast Asia. Export documents are included."],
+  ["Warranty", "warranty guarantee yellow yellowing last years damage damaged defect", "PPF carries 5–10 years, window tint 3–7 and wrap 1–3, depending on the line, climate and use. Rolls with manufacturing or shipping damage are replaced or refunded."],
+  ["Become a distributor", "distributor distribution dealer agent exclusive territory partner wholesale", "Send your company, country and rough monthly volume. You get trade prices, free sample kits, training and marketing support. <a href=\"distribution.html\">How distribution works</a>."],
+  ["Visit the factory", "visit factory address where located location tour qingyuan guangzhou", "Building 28, Hongrun Valley Science and Technology Park, Qingyuan, about an hour from Guangzhou. Visits are by appointment on WhatsApp."],
+  ["PPF or wrap?", "difference ppf wrap vinyl which film better protect colour change", "PPF is thick TPU that takes stone chips and heals light scratches. Vinyl wrap is thinner and is for changing colour and finish. Colour PPF does both."],
+  ["Certificates", "certificate certificates iso sgs reach rohs msds test report", "ISO quality management, SGS testing, and MSDS, RoHS and REACH paperwork with your export documents."],
+];

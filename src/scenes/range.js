@@ -61,7 +61,7 @@ export default function (host) {
           it.r.rotation.y = -it.k * 1.4 + 0.2 * i; unroll(it, lerp(0.62, 1.95, it.k), run + i);
         });
         const tx = narrow ? items[sel].g.position.x + 0.42 : (sel - 2) * 0.22; camx = damp(camx, tx, K, dt);
-        const dist = narrow ? 7.6 : clamp(16.6 / (w / h), 7.2, 11); camera.position.set(camx + smx * 0.9, 1.75, dist); camera.lookAt(camx, 1.12, 0);
+        const dist = narrow ? 7.6 : clamp(16.6 / (w / h), 7.15, 11); camera.position.set(camx + smx * 0.9, 1.75, dist); camera.lookAt(camx, 1.12, 0);
         tun.uShiftL.value.set(Math.sin(run * 0.2) * 1.2 + smx * 2, run * 0.15);
       },
     };

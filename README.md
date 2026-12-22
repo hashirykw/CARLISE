@@ -10,7 +10,7 @@ A V1 / V2 / V3 switch sits at the top of every page.
 
 | Version | Address | What it is |
 | --- | --- | --- |
-| **V3** | `/` | The live site: 3D converting line, film range, self-healing panel, private label studio, export globe and quote sheet |
+| **V3** | `/` | The live site: walk through the real coating hall, factory tour, 3D film range, real installs, self-healing panel, private label studio, roll planner, tint viewer, export desk, globe and quote sheet |
 | V2 | `/v2/` | The earlier trade site. `noindex`, points search engines at V3 |
 | V1 | `/v1/` | The first concept with the 3D car story and Wrap Studio. `noindex`, points search engines at V3 |
 
@@ -45,3 +45,7 @@ Every figure on the site comes from Carlise's own material (carliseppf.com, thei
 
 ---
 Designed and built by Nexlyr Solutions, Karachi. Instagram [@nexlyr.solution](https://www.instagram.com/nexlyr.solution).
+
+## Photos
+
+Every photo named `img/x-*.webp` comes from Carlise's own website, enlarged for modern screens. `src/scenes/hall.js` projects the coating hall photo onto the room it was taken in, so visitors can move through it. Replace these with full-size originals from Carlise when they send them.
