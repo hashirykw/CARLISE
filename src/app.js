@@ -15,10 +15,12 @@ const setTheme = (t) => { root.dataset.theme = t; store.set("cl-theme", t); };
 let seen = root.dataset.theme || "light"; const themed = () => { const t = root.dataset.theme || "light"; if (t !== seen) { seen = t; sync(); emit("theme", t); } }; new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
 tb?.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; document.startViewTransition && !reduce ? document.startViewTransition(() => setTheme(t)) : setTheme(t); });
 
-/* menu */
+/* menu: a small panel under the header, the page stays where it is */
 const bg = $(".burger"), mn = $("#mnav");
-const menu = (o) => { bg.setAttribute("aria-expanded", o); bg.setAttribute("aria-label", o ? "Close menu" : "Open menu"); mn.classList.toggle("on", o); document.body.style.overflow = o ? "hidden" : ""; };
-bg?.addEventListener("click", () => menu(bg.getAttribute("aria-expanded") !== "true")); mn?.addEventListener("click", (e) => e.target.closest("a") && menu(false)); addEventListener("keydown", (e) => e.key === "Escape" && mn?.classList.contains("on") && (menu(false), bg.focus()));
+const menu = (o) => { bg.setAttribute("aria-expanded", o); bg.setAttribute("aria-label", o ? "Close menu" : "Open menu"); mn.classList.toggle("on", o); };
+const menuOn = () => mn?.classList.contains("on");
+bg?.addEventListener("click", () => menu(!menuOn())); mn?.addEventListener("click", (e) => e.target.closest("a") && menu(false)); addEventListener("keydown", (e) => e.key === "Escape" && menuOn() && (menu(false), bg.focus()));
+document.addEventListener("pointerdown", (e) => menuOn() && !e.target.closest("#mnav,.burger") && menu(false)); mn?.addEventListener("focusout", (e) => e.relatedTarget && !e.relatedTarget.closest("#mnav,.burger") && menu(false));
 
 /* cookies */
 const ck = $("[data-ck]"); let consent = store.get("cl-consent");
@@ -37,26 +39,27 @@ if (!reduce && CSS.registerProperty) { const io = new IntersectionObserver((es) 
 const gl = (() => { try { const c = document.createElement("canvas").getContext("webgl2"); if (!c) return false; const x = c.getExtension("WEBGL_debug_renderer_info"), n = x ? c.getParameter(x.UNMASKED_RENDERER_WEBGL) : ""; c.getExtension("WEBGL_lose_context")?.loseContext(); return window.__gl || !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } catch { return false; } })(), live = {};
 if (!gl) root.classList.add("no3d");
 const start = (el) => { const n = el.dataset.scene; if (live[n]) return live[n]; return (live[n] = import(new URL(`js/3d/${n}.js`, document.baseURI).href).then((m) => m.default(el)).catch((e) => { console.warn("3D unavailable:", n, e.message); })); };
-if (gl) {
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); start(e.target); } }), { rootMargin: "700px 0px" });
-  $$("[data-scene]").forEach((el) => { if ("eager" in el.dataset) { const go = () => (window.requestIdleCallback || setTimeout)(() => start(el), { timeout: 900 }); document.readyState === "complete" ? go() : addEventListener("load", go); } else io.observe(el); });
-}
+/* the hall first, then the other scenes one by one while the visitor is still reading; nothing is built during a scroll */
+if (gl) { const all = $$("[data-scene]"), go = async () => { all.filter((e) => "eager" in e.dataset).forEach(start); await new Promise((r) => setTimeout(r, 2900)); const y = scrollY + innerHeight / 2, rest = all.filter((e) => !("eager" in e.dataset)).map((e) => [Math.abs(e.getBoundingClientRect().top + scrollY - y), e]).sort((a, b) => a[0] - b[0]); for (const [, e] of rest) await start(e); }; document.readyState === "complete" ? go() : addEventListener("load", go); }
 
 /* smooth wheel scrolling on desktop */
-let lenis; if (!reduce && matchMedia("(pointer:fine)").matches) import(new URL("js/lenis.js", document.baseURI).href).then(({ default: L }) => { lenis = new L({ lerp: 0.11, wheelMultiplier: 1 }); const f = (t) => { lenis.raf(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
+let lenis; if (!reduce && matchMedia("(pointer:fine)").matches) import(new URL("js/lenis.js", document.baseURI).href).then(({ default: L }) => { lenis = new L({ lerp: 0.085, wheelMultiplier: 0.95 }); lenis.on("scroll", () => { cancelAnimationFrame(sq); runScroll(); }); const f = (t) => { lenis.raf(t); requestAnimationFrame(f); }; requestAnimationFrame(f); }).catch(() => {});
 document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (!a || a.hash.length < 2) return; const t = $(a.hash); if (!t) return; e.preventDefault(); lenis ? lenis.scrollTo(t, { offset: a.hash === "#quote" ? 0 : -76, duration: 1.4 }) : t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); t.tabIndex = -1; t.focus({ preventScroll: true }); });
 
-/* scroll: the walk through the hall, then the tour of the floor */
-const cl = (v) => Math.min(1, Math.max(0, v)), hero = $("[data-hero]"), tourEl = $("[data-tour]");
-const onScroll = []; let sq = 0; const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
-if (hero && !reduce) { const hc = $("[data-hc]", hero), wk = $("[data-walk]", hero);
-  onScroll.push(() => { const r = hero.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); const a = cl(1 - (p - 0.12) / 0.26), b = cl((p - 0.46) / 0.2); hc.style.opacity = a; hc.style.visibility = a > 0.01 ? "" : "hidden"; hc.style.transform = `translateY(${(1 - a) * -26}px)`; wk.style.opacity = b; wk.style.visibility = b > 0.01 ? "visible" : ""; wk.style.transform = `translateY(${(1 - b) * 22}px)`; }); }
-{ const d = $("[data-desk]"), box = $(".hero,.phx"); if (d && box) onScroll.push(() => d.classList.toggle("mini", box.getBoundingClientRect().bottom > innerHeight * 0.5)); }
-if (tourEl) { const li = $$(".tl li", tourEl), tl = $(".tl", tourEl), N = li.length; let cur = 0; const pinned = () => getComputedStyle($(".tpin", tourEl)).position === "sticky";
+/* scroll: the walk through the hall, then the tour of the floor. Sizes are measured once, not on every frame */
+const cl = (v) => Math.min(1, Math.max(0, v)), hero = $("[data-hero]"), tourEl = $("[data-tour]"), tops = $(".hero,.phx");
+const onScroll = [], G = {}; let sq = 0; const runScroll = () => { sq = 0; const y = scrollY; onScroll.forEach((f) => f(y)); };
+const box = (e) => { const r = e.getBoundingClientRect(); return { y: r.top + scrollY, h: r.height }; };
+const measure = () => { G.vh = innerHeight; if (hero) G.hero = box(hero); if (tops) G.top = box(tops); if (tourEl) { G.tour = box(tourEl); G.pin = getComputedStyle($(".tpin", tourEl)).position === "sticky"; } };
+const at = (g, y) => cl((y - g.y) / Math.max(1, g.h - G.vh));
+if (hero && !reduce) { const hc = $("[data-hc]", hero), wk = $("[data-walk]", hero); let was = -1;
+  onScroll.push((y) => { const p = at(G.hero, y); if (p === was) return; was = p; const a = cl(1 - (p - 0.12) / 0.26), b = cl((p - 0.46) / 0.2); hc.style.cssText = `opacity:${a};visibility:${a > 0.01 ? "visible" : "hidden"};transform:translate3d(0,${(a - 1) * 26}px,0)`; wk.style.cssText = `opacity:${b};visibility:${b > 0.01 ? "visible" : "hidden"};transform:translate3d(0,${(1 - b) * 22}px,0)`; }); }
+{ const d = $("[data-desk]"); let was; if (d && tops) onScroll.push((y) => { const m = G.top.y + G.top.h - y > G.vh * 0.5; if (m !== was) d.classList.toggle("mini", (was = m)); }); }
+if (tourEl) { const li = $$(".tl li", tourEl), tl = $(".tl", tourEl), N = li.length; let cur = 0, was = -1;
   const set = (k) => { if (k === cur) return; li.forEach((l, i) => { l.classList.toggle("on", i === k); l.classList.toggle("pa", i < k); }); cur = k; };
-  onScroll.push(() => { if (!pinned()) return; const r = tourEl.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); tl.style.setProperty("--p", p.toFixed(4)); set(Math.min(N - 1, Math.floor(p * N))); });
-  tl.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (!b || !pinned()) return; const r = tourEl.getBoundingClientRect(), y = scrollY + r.top + ((+b.dataset.step + 0.5) / N) * (r.height - innerHeight); lenis ? lenis.scrollTo(y, { duration: 1.1 }) : scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" }); }); }
-if (onScroll.length) { addEventListener("scroll", () => (sq ||= requestAnimationFrame(runScroll)), { passive: true }); addEventListener("resize", runScroll); runScroll(); }
+  onScroll.push((y) => { if (!G.pin) return; const p = at(G.tour, y); if (p === was) return; was = p; tl.style.setProperty("--p", p.toFixed(3)); set(Math.min(N - 1, Math.floor(p * N))); });
+  tl.addEventListener("click", (e) => { const b = e.target.closest("[data-step]"); if (!b || !G.pin) return; const y = G.tour.y + ((+b.dataset.step + 0.5) / N) * (G.tour.h - G.vh); lenis ? lenis.scrollTo(y, { duration: 1.1 }) : scrollTo({ top: y, behavior: reduce ? "auto" : "smooth" }); }); }
+if (onScroll.length) { measure(); runScroll(); addEventListener("scroll", () => (sq ||= requestAnimationFrame(runScroll)), { passive: true }); let mt; const again = () => { clearTimeout(mt); mt = setTimeout(() => { measure(); runScroll(); }, 80); }; addEventListener("resize", again); new ResizeObserver(again).observe(document.body); }
 
 const press = (list, b) => list.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
 
@@ -132,14 +135,15 @@ const vb = $("[data-vlt]"); if (vb) { const r = $("#vl"), p = $(".vlt i", vb), t
 
 /* export desk */
 const dk = $("[data-desk]"); if (dk) {
-  const b = $(".db", dk), pn = $(".dp", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk); let ct;
+  const b = $(".db", dk), pn = $(".dp", dk), x = $(".dx", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk); let ct;
   const time = () => (clk.textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" }).format(new Date()) + " in Qingyuan"); time();
+  const vv = window.visualViewport, lift = () => dk.style.setProperty("--kb", Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)) + "px"); if (vv) { vv.addEventListener("resize", lift); vv.addEventListener("scroll", lift); }
   const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); pn.setAttribute("aria-hidden", !o); clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (matchMedia("(pointer:fine)").matches) inp.focus({ preventScroll: true }); } };
-  b.addEventListener("click", () => open(!dk.classList.contains("on"))); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
+  b.addEventListener("click", () => open(!dk.classList.contains("on"))); x.addEventListener("click", () => { open(false); b.focus({ preventScroll: true }); }); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
   const say = (t, me) => { const p = document.createElement("p"); if (me) { p.className = "me"; p.textContent = t; } else p.innerHTML = t; log.append(p); log.scrollTop = log.scrollHeight; };
   const wa = (q) => `https://wa.me/${SITE.wa}?text=${encodeURIComponent("Hello Carlise, " + q)}`;
   const answer = (q) => { const w = q.toLowerCase().match(/[a-z]+/g) || []; let best = null, top = 0; DESK.forEach((d) => { const ks = d[1].split(" "), n = w.reduce((a, x) => a + (ks.includes(x) ? (x.length > 3 ? 2 : 1) : 0), 0); if (n > top) { top = n; best = d; } }); return top > 1 ? best[2] : `I don't have that one. <a href="${wa(q)}" target="_blank" rel="noopener">Ask export sales on WhatsApp</a> and a person will answer.`; };
-  const ask = (q, a) => { say(q, true); setTimeout(() => say(a), reduce ? 0 : 320); };
+  const ask = (q, a) => { say(q, true); const d = document.createElement("p"); d.className = "ty"; d.innerHTML = "<i></i><i></i><i></i>"; d.setAttribute("aria-hidden", "true"); log.append(d); log.scrollTop = log.scrollHeight; setTimeout(() => { d.remove(); say(a); }, reduce ? 0 : 620); };
   dk.addEventListener("click", (e) => { const c = e.target.closest("[data-ask]"); if (c) { const d = DESK[+c.dataset.ask]; ask(d[0], d[2]); } });
   fm.addEventListener("submit", (e) => { e.preventDefault(); const q = inp.value.trim(); if (!q) return; inp.value = ""; ask(q, answer(q)); });
 }

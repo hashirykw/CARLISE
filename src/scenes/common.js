@@ -171,38 +171,52 @@ export function makeRoll({ R, W, core, film, edgeColor = "#ffffff", coreColor = 
   return g;
 }
 
-/* ---------- mounting: start late, pause when hidden, one frame when motion is reduced ---------- */
+/* ---------- mounting: built in short steps while the page is still, paused when hidden, one frame when motion is reduced ---------- */
+let moved = -1e9; addEventListener("scroll", () => (moved = performance.now()), { passive: true });
+const still = () => new Promise((ok) => { const t = () => (performance.now() - moved > 220 ? (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 400 }) : setTimeout(ok, 30)) : setTimeout(t, 90)); t(); });
 export function mount(host, make) {
-  const renderer = makeRenderer(host);
-  const small = innerWidth < 760;
-  const dpr = () => Math.min(devicePixelRatio || 1, small ? 1.6 : 1.8);
-  let theme = document.documentElement.dataset.theme || "light", env;
-  const api = make({ renderer, host, small, theme }); env = studio(renderer, api.env || theme);
-  api.scene.environment = env.texture; api.setTheme?.(theme);
-  let vis = false, raf = 0, last = 0, w = 0, h = 0, slow = 0, q = 1;
-  const size = () => {
-    const nw = host.clientWidth, nh = host.clientHeight; if (!nw || !nh) return;
-    w = nw; h = nh; renderer.setPixelRatio(dpr() * q); renderer.setSize(w, h, false); api.resize?.(w, h); if (reduce || !vis) once();
+  const small = innerWidth < 760, now = !!window.__still;
+  let theme = document.documentElement.dataset.theme || "light", renderer, api, env, ctl;
+  const steps = [
+    () => { renderer = makeRenderer(host); },
+    () => { api = make({ renderer, host, small, theme }); if (small) api.scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.mapSize.set(1024, 1024); }); },
+    () => { env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); },
+    () => { const w = host.clientWidth || 1, h = host.clientHeight || 1; renderer.setPixelRatio(dpr()); renderer.setSize(w, h, false); api.resize?.(w, h); },
+  ];
+  const dpr = () => Math.min(devicePixelRatio || 1, small ? 1.4 : 1.75);
+  const run = () => {
+    let vis = false, raf = 0, last = 0, w = 0, h = 0, slow = 0, q = 1, odd = 0;
+    const size = () => {
+      const nw = host.clientWidth, nh = host.clientHeight; if (!nw || !nh || (nw === w && nh === h && q === size.q)) return;
+      w = nw; h = nh; size.q = q; renderer.setPixelRatio(dpr() * q); renderer.setSize(w, h, false); api.resize?.(w, h); if (reduce || !vis) once();
+    };
+    const once = () => { api.update?.(0.016, performance.now() / 1000, true); renderer.render(api.scene, api.camera); };
+    const loop = (t) => {
+      if (!vis || document.hidden) { raf = 0; return; }
+      raf = requestAnimationFrame(loop);
+      if (small && t - moved < 140 && (odd ^= 1)) return; // phones: give every other frame to the scroll
+      const raw = (t - last) / 1000; last = t; const dt = Math.min(raw, 0.05);
+      // lower the resolution step by step if the device cannot keep up
+      if (raw < 0.3) { slow = raw > (small && t - moved < 200 ? 0.05 : 0.034) ? slow + 1 : Math.max(0, slow - 1); if (slow > 24 && q > 0.6) { q -= 0.2; slow = 0; size(); } }
+      api.update?.(dt, t / 1000, false); renderer.render(api.scene, api.camera);
+    };
+    const go = () => { if (!raf && vis && !document.hidden && !window.__still) { last = performance.now(); raf = requestAnimationFrame(loop); } };
+    new ResizeObserver(size).observe(host); size();
+    new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis) reduce ? once() : go(); }, { rootMargin: "40px" }).observe(host);
+    document.addEventListener("visibilitychange", go);
+    addEventListener("carlise:theme", (e) => {
+      theme = e.detail; const old = env; env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); old.dispose(); if (reduce || !raf) once();
+    });
+    ctl = { ...api, once, frame(t = 0, dt = 0.016) { api.update?.(dt, t, true); renderer.render(api.scene, api.camera); }, renderer };
+    host.__scene = ctl; host.classList.add("is-live"); return ctl;
   };
-  const once = () => { api.update?.(0.016, performance.now() / 1000, true); renderer.render(api.scene, api.camera); };
-  const loop = (now) => {
-    if (!vis || document.hidden) { raf = 0; return; }
-    raf = requestAnimationFrame(loop);
-    const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 0.05);
-    // drop resolution once if the device cannot keep up
-    if (raw < 0.3) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && q > 0.6) { q -= 0.2; slow = 0; size(); } }
-    api.update?.(dt, now / 1000, false); renderer.render(api.scene, api.camera);
-  };
-  const go = () => { if (!raf && vis && !document.hidden && !window.__still) { last = performance.now(); raf = requestAnimationFrame(loop); } };
-  new ResizeObserver(size).observe(host); size();
-  new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis) reduce ? once() : go(); }, { rootMargin: "80px" }).observe(host);
-  document.addEventListener("visibilitychange", go);
-  addEventListener("carlise:theme", (e) => {
-    theme = e.detail; const old = env; env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); old.dispose(); if (reduce || !raf) once();
-  });
-  const ctl = { ...api, once, frame(t = 0, dt = 0.016) { api.update?.(dt, t, true); renderer.render(api.scene, api.camera); }, renderer };
-  host.__scene = ctl; host.classList.add("is-live");
-  return ctl;
+  if (now) { steps.forEach((f) => f()); return run(); }
+  return (async () => {
+    for (const f of steps) { await still(); f(); }
+    const cur = document.documentElement.dataset.theme || "light"; if (cur !== theme) { theme = cur; env.dispose(); steps[2](); }
+    api.update?.(0.016, 0, true); await renderer.compileAsync(api.scene, api.camera).catch(() => {});
+    await still(); return run();
+  })();
 }
 
 export function drag(host, { min = -0.7, max = 0.7, k = 0.006 } = {}) {

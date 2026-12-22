@@ -46,7 +46,7 @@ export default function hall(host) {
     ready = true; fit();
   };
   const fit = () => {
-    const r = host.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.75); if (!r.width) return; W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, W, H);
+    const r = host.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, r.width < 760 ? 1.4 : 1.6); if (!r.width) return; W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, W, H);
     // cover the frame, holding the vanishing point near the right on wide screens and near the middle on tall ones
     const a = W / H, [cx, cy, cw, ch] = crop; let w = cw, h = cw / a; if (h > ch) { h = ch; w = h * a; }
     const px = a > 1 ? 1 : 0.95, x = Math.min(cx + cw - w, Math.max(cx, 1118 - w * px)), y = Math.min(cy + ch - h, Math.max(cy, 395 - h * 0.4)); view = [x, y, w, h];
@@ -63,10 +63,12 @@ export default function hall(host) {
     const k = 1 - Math.exp(-3.2 * dt); sx += (mx - sx) * k; sy += (my - sy) * k; ss += (sc - ss) * (1 - Math.exp(-7 * dt)); if (ready) draw(); if (run && !document.hidden) raf = requestAnimationFrame(frame);
   };
   const go = () => { if (!raf && run && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-  const box = host.closest("[data-hero]") || host, scroll = () => { const r = box.getBoundingClientRect(); sc = Math.min(1, Math.max(0, -r.top / Math.max(1, box === host ? r.height * 2 : r.height - innerHeight * 0.4))); };
+  const box = host.closest("[data-hero]") || host; let top = 0, len = 1;
+  const measure = () => { const r = box.getBoundingClientRect(); top = r.top + scrollY; len = Math.max(1, box === host ? r.height * 2 : r.height - innerHeight * 0.4); };
+  const scroll = () => { sc = Math.min(1, Math.max(0, (scrollY - top) / len)); };
   const start = () => {
-    load(); host.append(cv); scroll(); ss = sc; draw(); requestAnimationFrame(() => host.classList.add("is-live"));
-    new ResizeObserver(() => { fit(); draw(); }).observe(host); addEventListener("carlise:theme", draw);
+    load(); host.append(cv); measure(); scroll(); ss = sc; draw(); requestAnimationFrame(() => host.classList.add("is-live"));
+    new ResizeObserver(() => { fit(); measure(); scroll(); draw(); }).observe(host); addEventListener("carlise:theme", draw);
     if (window.__still || reduce) { host.__draw = (o = {}) => { A = o.A ?? A; ss = o.s ?? ss; draw(); }; return; }
     addEventListener("scroll", scroll, { passive: true }); if (matchMedia("(pointer:fine)").matches) addEventListener("pointermove", (e) => { mx = Math.min(0, (e.clientX / innerWidth - 0.75)) * 1.4; my = e.clientY / innerHeight - 0.5; }, { passive: true });
     new IntersectionObserver(([e]) => { run = e.isIntersecting; go(); }).observe(host); document.addEventListener("visibilitychange", go);
