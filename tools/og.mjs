@@ -1,0 +1,19 @@
+// 1200x630 share images. Logo, headline and subject stay inside the central 630 px square that WhatsApp crops to.
+import {launch} from './shot.mjs';import {serve} from './serve.mjs';import fs from 'fs';
+const s=await serve(),b=await launch();
+const P=[['og-home','line','The factory behind your film','PPF, colour PPF, wrap and window film',{p:0},'left:-265px;top:192px;width:1500px;height:640px','dark'],
+['og-films','range','Five film lines, one factory','Specifications for the trade',{sel:1},'left:0px;top:232px;width:1200px;height:420px','light'],
+['og-label','label','Your brand on our film','Private label PPF, wrap and tint',{label:{name:'YOUR BRAND',box:'black',film:'sapphire-blue'}},'left:130px;top:205px;width:940px;height:500px','light'],
+['og-dist','globe','Sell Carlise film in your market','50+ countries, duties-paid delivery',{},'left:150px;top:225px;width:900px;height:900px','dark'],
+['og-factory','heal','Made in Qingyuan since 2008','Coated, slit and tested under one roof',{},'left:-80px;top:120px;width:1360px;height:640px','dark'],
+['og-quote','line','Build your quote sheet','Prices, samples and private label',{p:1,film:'nardo-grey'},'left:0;top:150px;width:1200px;height:560px','red']];
+const pins='[{"id":"hq","name":"","lat":23.73,"lng":112},{"id":"sh","lat":31.42,"lng":121.96},{"id":"dxb","lat":25.7,"lng":56},{"id":"ruh","lat":23.73,"lng":47.29},{"id":"irq","lat":33.26,"lng":43.56},{"id":"nbo","lat":-1.65,"lng":37.33},{"id":"bkk","lat":13.45,"lng":100.8}]';
+for(const [f,sc,h,sub,o,pos,t] of P){const dark=t!=='light',bg={dark:'#101113',light:'#ececea',red:'#c70a22'}[t],ink=dark?'#fff':'#121315';
+fs.writeFileSync('_og.html',`<!doctype html><html data-theme="${dark?'dark':'light'}"><style>@font-face{font-family:"Mona Sans";src:url(fonts/mona-sans.woff2);font-weight:200 900;font-stretch:75% 125%}
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:${bg};color:${ink};font-family:"Mona Sans";position:relative}#h{position:absolute;${pos}}#h canvas{width:100%;height:100%}
+.x{position:absolute;left:0;right:0;top:44px;text-align:center;z-index:3}img{width:236px;display:block;margin:0 auto 24px}h1{font-size:62px;line-height:1.02;letter-spacing:-.035em;font-stretch:118%;font-weight:640;margin:0 auto;max-width:600px;text-wrap:balance}p{font-size:25px;margin:14px 0 0;font-weight:500;opacity:.86}
+.v{position:absolute;inset:0;z-index:2;background:linear-gradient(${bg} 24%,${bg}00 58%)}.hol{position:absolute;z-index:0;left:50%;top:455px;transform:translate(-50%,-50%);font-size:330px;font-stretch:125%;font-weight:760;letter-spacing:-.045em;color:transparent;-webkit-text-stroke:2px rgb(255 255 255/.5);white-space:nowrap;margin:0;opacity:1}</style>
+${f==='og-quote'?'<p class="hol">1.52 m</p>':''}<div id="h" data-pins='${pins}'></div>${sc==='line'&&o.p===0||sc==='heal'||sc==='globe'?'<div class="v"></div>':''}<div class="x"><img src="img/logo-word-${dark?'dark':'light'}.png" ${t==='red'?'style="filter:brightness(0) invert(1)"':''}><h1>${h}</h1><p>${sub}</p></div>
+<script type="module">window.__still=true;window.__p=${o.p??0};window.__sel=${o.sel??0};${o.label?`window.__label=${JSON.stringify(o.label)};`:''}await document.fonts.load('700 40px "Mona Sans"');const m=await import('./js/3d/${sc}.js');const S=m.default(document.getElementById('h'));await new Promise(r=>setTimeout(r,500));${o.film?`dispatchEvent(new CustomEvent('carlise:film',{detail:'${o.film}'}));`:''}S.frame(0,.016);S.frame(0,.016);document.title='ok'</script></html>`);
+const p=await b.newPage({viewport:{width:1200,height:630},deviceScaleFactor:2});p.on('pageerror',e=>console.log(f,e.message));await p.goto(`http://localhost:${s.port}/_og.html`);await p.waitForFunction(()=>document.title==='ok',{timeout:60000});await p.waitForTimeout(500);await p.screenshot({path:`/tmp/${f}.png`});await p.close()}
+fs.rmSync('_og.html');await b.close();s.close();

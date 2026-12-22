@@ -30,13 +30,33 @@
   "redirects": [
     {
       "source": "/wrap-studio.html",
-      "destination": "/products.html#colour-ppf",
-      "permanent": true
+      "destination": "/v1/wrap-studio.html",
+      "permanent": false
     },
     {
       "source": "/wrap-studio",
-      "destination": "/products.html#colour-ppf",
-      "permanent": true
+      "destination": "/v1/wrap-studio.html",
+      "permanent": false
+    },
+    {
+      "source": "/products.html",
+      "destination": "/films.html",
+      "permanent": false
+    },
+    {
+      "source": "/oem-odm.html",
+      "destination": "/private-label.html",
+      "permanent": false
+    },
+    {
+      "source": "/distributors.html",
+      "destination": "/distribution.html",
+      "permanent": false
+    },
+    {
+      "source": "/about.html",
+      "destination": "/factory.html",
+      "permanent": false
     }
   ]
 }

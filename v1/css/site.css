@@ -1286,3 +1286,7 @@ html.lenis,html.lenis body{height:auto}
 .ctax-grid{margin-left:max(var(--gut),(100% - var(--wrap)) / 2);margin-right:auto}
 .gb--stat b{white-space:nowrap}
 @media (max-width:560px){.gbento{grid-template-columns:1fr 1fr}.gb--partner{grid-column:1/-1}.gb--partner img{max-height:240px}.gb--stat b{font-size:clamp(34px,10vw,48px)}}
+
+/* three versions in the switch */
+.vsw{grid-template-columns:repeat(3,1fr)!important;width:auto!important}
+@media(max-width:480px){.vsw a,.vsw span{padding-inline:6px!important;min-width:26px!important}}
