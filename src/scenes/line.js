@@ -135,7 +135,7 @@ export default function (host) {
     return {
       scene, camera,
       setTheme(t) { const d = t === "dark"; tun.uLamp.value = d ? 1 : 0.85; tun.uGlow.value = d ? 0.09 : 0.045; key.intensity = d ? 0.9 : 2.1; ground.material.opacity = d ? 0.55 : 0.2; topM.color.set(d ? 0xdfe9ee : 0x9fb4be); },
-      resize(w, h) { vw = w; vh = h; camera.aspect = w / h; const a = w / h; KF = a < 1 ? KM : KD; camera.fov = a < 1 ? lerp(34, 27, clamp((a - 0.5) / 0.35)) : lerp(46, 31, clamp((a - 1.05) / 0.7)); },
+      resize(w, h) { vw = w; vh = h; camera.aspect = w / h; const a = w / h; KF = a <= 1.25 ? KM : KD; camera.fov = a <= 1.25 ? lerp(34, 28, clamp((a - 0.5) / 0.6)) : lerp(46, 31, clamp((a - 1.05) / 0.7)); },
       update(dt, t, still) {
         tp = window.__p ?? readScroll(); prog = still ? tp : damp(prog, tp, 9, dt); const p = prog;
         if (!still) run += dt;
@@ -143,7 +143,8 @@ export default function (host) {
         for (const m of [film, rollFilm, tpuM, finFilm]) m.userData.step(still ? 1 : dt);
         cam(p); const par = 1 - seg(p, 0.7, 0.8) * 0.5;
         camera.position.set(cp.x + sx * 0.7 * par, cp.y - sy * 0.4 * par, cp.z); camera.lookAt(ct);
-        camera.setViewOffset(vw, vh, sf[0] * vw, sf[1] * vh, vw, vh); camera.updateProjectionMatrix();
+        const sq = KF === KM ? clamp((vw / vh - 0.6) / 0.4) * (1 - seg(p, 0.02, 0.2)) : 0; // near-square windows: tuck the machine to the lower right
+        camera.setViewOffset(vw, vh, (sf[0] - 0.24 * sq) * vw, (sf[1] - 0.02 * sq) * vh, vw, vh); camera.updateProjectionMatrix();
         tun.uShiftL.value.set(Math.sin(run * 0.16) * 1.6 + sx * 2.2 + p * 5, run * 0.22 - p * 7);
 
         const v = 0.42, oLine = 1 - seg(p, 0.2, 0.29);

@@ -66,7 +66,7 @@ if (story && gl) {
   const pr = () => { const r = story.getBoundingClientRect(); return cl(-r.top / Math.max(1, r.height - innerHeight)); };
   let q = 0; const tick = () => { q = 0; paint(pr()); }; addEventListener("scroll", () => (q ||= requestAnimationFrame(tick)), { passive: true }); addEventListener("resize", tick); tick();
   ui.addEventListener("line", ({ detail: { p, anchors, shut } }) => {
-    if (innerWidth < 761 || innerWidth <= innerHeight) return; const b = ui.getBoundingClientRect();
+    if (innerWidth < 761 || innerWidth <= innerHeight * 1.25) return; const b = ui.getBoundingClientRect();
     gs.forEach((g, i) => { const on = p > [0.29, 0.35, 0.42, 0.49][i] && p < 0.64; g.style.opacity = on ? Math.min(1, shut * 1.2) : 0; if (!on) return; const r = li[i].getBoundingClientRect(), x0 = r.right - b.left + 14, y0 = r.top - b.top + 27, a = anchors[i], mx = Math.max(x0 + 20, a.x - 46); g.firstElementChild.setAttribute("d", `M${x0} ${y0}H${mx - Math.abs(a.y - y0) * 0.5 > x0 ? mx - Math.abs(a.y - y0) * 0.5 : x0 + 10}L${mx} ${a.y}H${a.x}`); g.lastElementChild.setAttribute("cx", a.x); g.lastElementChild.setAttribute("cy", a.y); });
   });
 }
