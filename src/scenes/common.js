@@ -173,7 +173,8 @@ export function makeRoll({ R, W, core, film, edgeColor = "#ffffff", coreColor = 
 
 /* ---------- mounting: built in short steps while the page is still, paused when hidden, one frame when motion is reduced ---------- */
 let moved = -1e9; addEventListener("scroll", () => (moved = performance.now()), { passive: true });
-const still = () => new Promise((ok) => { const t = () => (performance.now() - moved > 220 ? (window.requestIdleCallback ? requestIdleCallback(() => ok(), { timeout: 400 }) : setTimeout(ok, 30)) : setTimeout(t, 90)); t(); });
+const quiet = () => performance.now() - moved > 220;
+const still = () => new Promise((ok) => { const t = () => (!quiet() ? setTimeout(t, 90) : window.requestIdleCallback ? requestIdleCallback(() => (quiet() ? ok() : t()), { timeout: 400 }) : setTimeout(() => (quiet() ? ok() : t()), 30)); t(); });
 export function mount(host, make) {
   const small = innerWidth < 760, now = !!window.__still;
   let theme = document.documentElement.dataset.theme || "light", renderer, api, env, ctl;
