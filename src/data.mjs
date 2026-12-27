@@ -59,3 +59,35 @@ export const DESK = [
   ["PPF or wrap?", "difference ppf wrap vinyl which film better protect colour change", "PPF is thick TPU that takes stone chips and heals light scratches. Vinyl wrap is thinner and is for changing colour and finish. Colour PPF does both."],
   ["Certificates", "certificate certificates iso sgs reach rohs msds test report", "ISO quality management, SGS testing, and MSDS, RoHS and REACH paperwork with your export documents."],
 ];
+
+/* the four applications Carlise lists, told for trade buyers */
+export const APPS = [
+  { id: "protect", word: "Protect", icon: "shield", name: "Scratch and stain resistance", lines: ["ppf", "colour"], im: ["x-wet-film.webp", 1000, 1047, "Clear PPF stretched by hand over a wet mirror cap"],
+    text: "TPU film takes the stone chips, swirls and bird etching, and its top coat closes light marks with heat.", who: "Detailing studios, PPF installers, dealerships",
+    ask: ["Thickness: 6, 7.5, 8 or 10 mil", "Finish: gloss, matte or satin", "Self-healing, puncture and peel results for the batch", "Warranty for your climate"] },
+  { id: "restyle", word: "Restyle", icon: "swatch", name: "Colour change and styling", lines: ["colour", "wrap"], im: ["x-car-chameleon.webp", 1400, 733, "Car finished in chameleon colour-shift film"],
+    text: "Colour PPF changes the car and protects it. Vinyl wrap covers full changes, accents and patterns.", who: "Wrap shops, tuning brands, fleet branding",
+    ask: ["Stock colour or a match to your reference", "Roll format: 1.52 × 15 m or 1.52 × 28 m", "Air-release adhesive for wrap lines", "Swatch Book A and Book B for your counter"] },
+  { id: "cool", word: "Cool", icon: "heat", name: "Heat and UV rejection", lines: ["tint"], im: ["x-car-violet.webp", 860, 704, "Purple car with dark tinted side windows"],
+    text: "Dyed, carbon, ceramic and nano-ceramic tint cuts heat and glare without blocking phones or GPS.", who: "Tint shops, importers in hot climates",
+    ask: ["Shades from 5% to 70% VLT", "Legal front-window limit in your market", "Film type: dyed, carbon, ceramic or nano-ceramic IR", "Custom VLT on private label"] },
+  { id: "save", word: "Insulate", icon: "building", name: "Architectural energy saving and protection", lines: ["arch"], im: ["x-house.webp", 1000, 507, "Mirror window film fitted to the windows of a house"],
+    text: "Solar control, privacy, frosted and mirror films for offices, homes and public buildings.", who: "Glass contractors, fit-out firms, property managers",
+    ask: ["Glass area in square metres", "Mirror finish: silver, gold, green or blue", "Interior or exterior application", "Test reports your project needs"] },
+];
+export const POSTS = [
+  ["Does PPF protect against rock chips?", "Export guide", "26 Oct 2026", "https://www.carliseppf.com/does-ppf-protect-against-rock-chips/"],
+  ["Lubrizol TPU and standard aliphatic TPU: a sourcing guide", "Export guide", "17 Oct 2026", "https://www.carliseppf.com/lubrizol-tpu-vs-standard-aliphatic-tpu-sourcing-guide-for-ppf/"],
+  ["Windshield protection film, wholesale", "Export guide", "30 Sep 2026", "https://www.carliseppf.com/windshield-protection-film-wholesale/"],
+];
+/* site search: title, group, address, extra words */
+export const SEARCH = [
+  ...LINES.map((l) => [l.name, "Product", `films.html#${l.id}`, `${l.format} ${l.base} ${l.moq}`]),
+  ...COLOURS.map((c) => [c[1], "Stock colour", "films.html#colours", `${c[2]} colour ppf roll`]),
+  ...APPS.map((a) => [a.name, "Application", `applications.html#${a.id}`, a.who]),
+  ["Private label (OEM / ODM)", "Support", "private-label.html", "brand logo carton box print custom"], ["Order terms", "Support", "private-label.html#terms", "moq minimum lead time production warranty payment"],
+  ["Become a distributor", "Support", "distribution.html", "dealer agent wholesale importer partner"], ["Factory and testing", "Company", "factory.html", "about us plant iso sgs quality coating slitting"],
+  ["Service cases", "Company", "cases.html", "cars gallery installs clients iraq"], ["Check a PPF sample", "Guide", "support.html#sample", "test bench self healing peel"], ["EXW, FOB, CIF or DDP", "Guide", "support.html#terms", "incoterms shipping freight duty customs"],
+  ["Store and handle rolls", "Guide", "support.html#storage", "temperature warehouse humidity"], ["Quote sheet", "Contact", "contact.html", "price request whatsapp email"],
+  ...[...FAQ, ...FAQ2].map(([q, a]) => [q, "Question", "support.html#faq", a.slice(0, 90)]),
+];

@@ -1,5 +1,6 @@
 /* Carlise site behaviour. Built by Nexlyr Solutions. */
-import { LINES, SITE, DESK } from "./data.mjs";
+import { LINES, SITE, DESK, SEARCH } from "./data.mjs";
+import { ic } from "./icons.mjs";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
@@ -10,15 +11,41 @@ $$("[data-year]").forEach((n) => (n.textContent = new Date().getFullYear()));
 $$("[data-today]").forEach((n) => (n.textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })));
 
 /* theme: the tunnel lights switch on */
-const tb = $("[data-theme-toggle]"), sync = () => tb?.setAttribute("aria-checked", String(root.dataset.theme !== "dark")); sync();
+const tbs = $$("[data-theme-toggle]"), sync = () => tbs.forEach((b) => b.setAttribute("aria-checked", String(root.dataset.theme !== "dark"))); sync();
 const setTheme = (t) => { root.dataset.theme = t; store.set("cl-theme", t); };
 let seen = root.dataset.theme || "light"; const themed = () => { const t = root.dataset.theme || "light"; if (t !== seen) { seen = t; sync(); emit("theme", t); } }; new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-tb?.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; document.startViewTransition && !reduce ? document.startViewTransition(() => setTheme(t)) : setTheme(t); });
+tbs.forEach((b) => b.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; document.startViewTransition && !reduce ? document.startViewTransition(() => setTheme(t)) : setTheme(t); }));
 
 /* menu */
 const bg = $(".burger"), mn = $("#mnav");
 const menu = (o) => { bg.setAttribute("aria-expanded", o); bg.setAttribute("aria-label", o ? "Close menu" : "Open menu"); mn.classList.toggle("on", o); document.body.style.overflow = o ? "hidden" : ""; };
 bg?.addEventListener("click", () => menu(bg.getAttribute("aria-expanded") !== "true")); mn?.addEventListener("click", (e) => e.target.closest("a") && menu(false)); addEventListener("keydown", (e) => e.key === "Escape" && mn?.classList.contains("on") && (menu(false), bg.focus()));
+
+/* header: dropdowns, progress line, compact state */
+const hd = $("[data-hd]"), dms = $$(".dm"), pgl = $("[data-pg]"); let dt;
+const dmo = (d) => dms.forEach((x) => { const o = x === d; x.classList.toggle("on", o); $("button", x).setAttribute("aria-expanded", o); });
+dms.forEach((d) => { const b = $("button", d); let by = 0; b.addEventListener("click", () => { if (performance.now() - by < 350) return; dmo(d.classList.contains("on") ? null : d); });
+  if (matchMedia("(hover:hover) and (pointer:fine)").matches) { d.addEventListener("pointerenter", () => { clearTimeout(dt); by = performance.now(); dmo(d); }); d.addEventListener("pointerleave", () => { dt = setTimeout(() => dmo(null), 180); }); }
+  d.addEventListener("keydown", (e) => { const l = $$(".mg a", d), i = l.indexOf(document.activeElement); if (e.key === "Escape") { dmo(null); b.focus(); } if (e.key === "ArrowDown") { e.preventDefault(); dmo(d); l[Math.min(l.length - 1, i + 1)].focus(); } if (e.key === "ArrowUp" && i >= 0) { e.preventDefault(); (l[i - 1] || b).focus(); } });
+  d.addEventListener("focusout", (e) => { if (e.relatedTarget && !d.contains(e.relatedTarget)) dmo(null); }); d.addEventListener("click", (e) => e.target.closest(".mg a") && dmo(null)); });
+document.addEventListener("pointerdown", (e) => !e.target.closest(".dm") && dmo(null));
+
+/* site search */
+{ const dg = document.createElement("dialog"); dg.className = "fd"; dg.setAttribute("aria-label", "Search"); dg.innerHTML = `<div class="fdb glass"><div class="fdi">${ic("search")}<input type="text" aria-label="Search films, colours and questions" placeholder="Search films, colours, terms" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="fdl"><button type="button" class="fdx" aria-label="Close search">Esc</button></div><ul id="fdl" role="listbox"></ul></div>`; document.body.append(dg);
+  const q = $("input", dg), ul = $("ul", dg); let at = 0; const mk = () => $$("a", ul).forEach((a, i) => { a.classList.toggle("at", i === at); a.setAttribute("aria-selected", i === at); if (i === at) a.scrollIntoView({ block: "nearest" }); });
+  const run = () => { const w = q.value.toLowerCase().replace("color", "colour").split(/\s+/).filter(Boolean), r = (w.length ? SEARCH.map((s) => [s, w.reduce((n, x) => { const t = s[0].toLowerCase(), k = (s[1] + " " + s[3]).toLowerCase(); return n < 0 ? n : t.startsWith(x) ? n + 4 : t.includes(x) ? n + 3 : k.includes(x) ? n + 1 : -1; }, 0)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).map((x) => x[0]) : SEARCH.filter((s) => s[1] === "Product" || s[1] === "Support")).slice(0, 8); at = 0; ul.innerHTML = r.length ? r.map((s) => `<li role="presentation"><a role="option" href="${s[2]}"><b>${s[0]}</b><small>${s[1]}</small></a></li>`).join("") : `<li class="no">Nothing found. Try a film name, or ask on <a href="https://wa.me/${SITE.wa}">WhatsApp</a>.</li>`; mk(); };
+  const open = () => { menu(false); dmo(null); q.value = ""; run(); dg.showModal(); q.focus(); }; $$("[data-find]").forEach((b) => b.addEventListener("click", open)); addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!dg.open) open(); } });
+  q.addEventListener("input", run); dg.addEventListener("keydown", (e) => { const l = $$("a[role]", ul); if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length; mk(); } else if (e.key === "Enter" && document.activeElement === q) { e.preventDefault(); l[at]?.click(); } }); dg.addEventListener("click", (e) => { if (e.target === dg || e.target.closest(".fdx") || e.target.closest("a")) dg.close(); }); }
+
+/* counters roll like the ones on carliseppf.com */
+$$("[data-od]").forEach((o) => { const v = o.dataset.od; if (reduce) return; o.innerHTML = `<span class="vh">${v}+</span>` + [...v].map((d, i) => `<span class="od" style="--n:${d};--i:${i}" aria-hidden="true"><span>${"0123456789".split("").map((x) => `<i>${x}</i>`).join("")}</span></span>`).join("") + '<span aria-hidden="true">+</span>'; });
+{ const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add("vw"); } }), { rootMargin: "0px 0px -12% 0px" }); $$("[data-od],.fts,.cut,.pst,.chk").forEach((x) => io.observe(x)); }
+
+/* light follows the pointer across cards */
+if (matchMedia("(hover:hover)").matches) document.addEventListener("pointermove", (e) => { const c = e.target.closest?.("[data-spot],.tool,.lbf,.mg a,.wd"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
+
+/* case filter */
+$("[data-flt]")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("[data-flt] button").forEach((x) => x.setAttribute("aria-pressed", x === b)); $$(".cars button").forEach((c) => { const d = c.dataset.d, k = /wrap/i.test(d) ? "wrap" : /tint/i.test(d) ? "tint" : "colour"; c.hidden = !!b.dataset.f && b.dataset.f !== k; }); });
 
 /* cookies */
 const ck = $("[data-ck]"); let consent = store.get("cl-consent");
@@ -48,7 +75,9 @@ document.addEventListener("click", (e) => { const a = e.target.closest('a[href^=
 
 /* scroll: the walk through the hall, then the tour of the floor */
 const cl = (v) => Math.min(1, Math.max(0, v)), hero = $("[data-hero]"), tourEl = $("[data-tour]");
-const onScroll = []; let sq = 0; const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
+const onScroll = []; let sq = 0;
+onScroll.push(() => { pgl.style.transform = `scaleX(${scrollY / Math.max(1, root.scrollHeight - innerHeight)})`; hd.classList.toggle("sm", scrollY > 60); });
+{ const wd = $$(".wd"); if (wd.length) onScroll.push(() => { const H = innerHeight; wd.forEach((w, i) => { const r = w.getBoundingClientRect(); w.style.setProperty("--f", cl((H * 0.92 - r.top) / (H * 0.6)).toFixed(3)); const nx = wd[i + 1]; if (nx && !reduce) { const c = cl((H * 0.9 - nx.getBoundingClientRect().top) / (H * 0.8)); w.style.setProperty("--c", c.toFixed(3)); } }); }); } const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
 if (hero && !reduce) { const hc = $("[data-hc]", hero), wk = $("[data-walk]", hero);
   onScroll.push(() => { const r = hero.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); const a = cl(1 - (p - 0.12) / 0.26), b = cl((p - 0.46) / 0.2); hc.style.opacity = a; hc.style.visibility = a > 0.01 ? "" : "hidden"; hc.style.transform = `translateY(${(1 - a) * -26}px)`; wk.style.opacity = b; wk.style.visibility = b > 0.01 ? "visible" : ""; wk.style.transform = `translateY(${(1 - b) * 22}px)`; }); }
 { const d = $("[data-desk]"), box = $(".hero,.phx"); if (d && box) onScroll.push(() => d.classList.toggle("mini", box.getBoundingClientRect().bottom > innerHeight * 0.5)); }
@@ -111,11 +140,11 @@ saveQ();
 $$("[data-by]").forEach((by) => { const im = $$(".bp img", by); $$("details", by).forEach((d) => d.addEventListener("toggle", () => { if (!d.open) return; const k = +d.dataset.i; im.forEach((m, i) => { m.classList.toggle("pa", m.classList.contains("on") && i !== k); m.classList.toggle("on", i === k); }); })); });
 
 /* photo viewer */
-const zooms = $$("[data-zoom]"); if (zooms.length) {
+let zooms = $$("[data-zoom]"); if (zooms.length) { const all = zooms;
   const ic = (d) => `<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>`;
   const lx = document.createElement("dialog"); lx.className = "lx"; lx.setAttribute("aria-label", "Photo viewer"); lx.innerHTML = `<div class="pic"><img alt=""></div><p class="cp"><b></b><span></span></p><button class="ic x" type="button" aria-label="Close">${ic("M4 4l10 10M14 4L4 14")}</button><button class="ic pv" type="button" aria-label="Previous photo">${ic("M11 3L5 9l6 6")}</button><button class="ic nx" type="button" aria-label="Next photo">${ic("M7 3l6 6-6 6")}</button>`; document.body.append(lx);
   let k = 0; const show = (i) => { k = (i + zooms.length) % zooms.length; const z = zooms[k], m = $("img", lx); m.src = z.dataset.zoom; m.alt = $("img", z).alt; $("b", lx).textContent = z.dataset.t; $(".cp span", lx).textContent = `${z.dataset.d}, ${k + 1} of ${zooms.length}`; };
-  zooms.forEach((z, i) => z.addEventListener("click", () => { show(i); lx.showModal(); lenis?.stop(); })); lx.addEventListener("close", () => { lenis?.start(); zooms[k].focus({ preventScroll: true }); });
+  all.forEach((z) => z.addEventListener("click", () => { zooms = all.filter((x) => !x.hidden); show(zooms.indexOf(z)); lx.showModal(); lenis?.stop(); })); lx.addEventListener("close", () => { lenis?.start(); zooms[k].focus({ preventScroll: true }); });
   lx.addEventListener("click", (e) => { if (e.target.closest(".nx")) show(k + 1); else if (e.target.closest(".pv")) show(k - 1); else if (e.target.closest(".x") || !e.target.closest("img,.cp")) lx.close(); });
   lx.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") show(k + 1); if (e.key === "ArrowLeft") show(k - 1); });
 }
