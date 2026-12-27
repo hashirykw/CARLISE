@@ -1,5 +1,5 @@
 import { SITE as S, LINES, COLOURS, CARS, FAQ, FAQ2, APPS } from "./data.mjs";
-import { page, top, range, heal, lab, label, process, globe, freight, quote, faq, img, loopv, specs, hallPic, bar, tour, cars, visits, tools, buyers, stats, feats, words, posts, hw } from "./parts.mjs";
+import { page, top, range, heal, lab, label, process, globe, freight, quote, faq, img, loopv, specs, hallPic, bar, tour, cars, visits, tools, buyers, stats, bay, feats, words, posts, hw } from "./parts.mjs";
 const faqLd = (l) => ({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: l.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) });
 const crumb = (n, f) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: S.url + "/" }, { "@type": "ListItem", position: 2, name: n, item: `${S.url}/${f}` }] });
 const IC = {"Logo printing": "tag", "Packaging": "box", "Widths and lengths": "ruler", "Colour matching": "swatch", "Custom TPU": "layers", "Custom VLT": "tint", "Catalogue and price list": "sheet", "Free sample kits": "swatch", "Dealer training": "people", "Marketing support": "award", "Install material": "video", "Customs paperwork": "globe"};
@@ -22,7 +22,8 @@ export const PAGES = [
 </div></section>
 ${stats()}
 <section class="pb"><div class="wrap itr"><figure class="cut">${img("x-car-blue.webp", "Car in Black Crystal Blue colour PPF", 1000, 857)}</figure><div>${`<h2 data-wipe>One maker, <em class="ho">whole range</em></h2><p class="lead">Carlise develops and produces PPF, colour PPF, wrap and window film in its own plant. You deal with the factory, not a trading desk.</p>`}${feats([["factory", "Dust-free production", "Coating runs behind glass in Building 28."], ["flask", "In-house R&D", "Samples made to your specification."], ["box", "Stock ready to ship", "Colour PPF from a single roll."], ["award", "Certified quality", "ISO managed, SGS tested, REACH and RoHS papers."]], "two2")}</div></div></section>
-<section class="pb" id="films" aria-labelledby="rg-t"><div class="wrap">${top("Five film lines,| one factory", "Coated, slit, checked and packed under one roof, so the film you approve as a sample is the film in your container.", "rg-t")}${range()}</div></section>
+${bay()}
+<section class="sec" id="films" aria-labelledby="rg-t"><div class="wrap">${top("Five film lines,| one factory", "Coated, slit, checked and packed under one roof, so the film you approve as a sample is the film in your container.", "rg-t")}${range()}</div></section>
 <section class="pb" aria-labelledby="ap-t"><div class="wrap">${top("Four jobs| your customers pay for", "Every order starts with what the film has to do on the car or the glass.", "ap-t")}${words()}</div></section>
 ${tour()}
 <section class="sec" aria-labelledby="cr-t"><div class="wrap">${top("On the car,| not in a render", "Finished cars from our own product pages. Select one to see it larger.", "cr-t")}${cars()}</div></section>

@@ -203,7 +203,7 @@ export function mount(host, make) {
     theme = e.detail; const old = env; env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); old.dispose(); if (reduce || !raf) once();
   });
   const ctl = { ...api, once, frame(t = 0, dt = 0.016) { api.update?.(dt, t, true); renderer.render(api.scene, api.camera); }, renderer };
-  host.__scene = ctl; host.classList.add("is-live");
+  host.__scene = ctl; api.wait ? api.wait.then(() => { once(); host.classList.add("is-live"); }).catch((e) => { console.warn("Model unavailable", e.message); }) : host.classList.add("is-live");
   return ctl;
 }
 

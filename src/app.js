@@ -5,6 +5,7 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 const root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 const phone = matchMedia("(max-width:900px), (pointer:coarse)").matches; if (phone) root.classList.add("ph");
+const tilt = { c: null };
 const emit = (n, detail) => dispatchEvent(new CustomEvent("carlise:" + n, { detail }));
 const CONFIG = { gaId: "" }; // Google Analytics ID, e.g. "G-XXXX". Loads only after consent.
 
@@ -50,6 +51,9 @@ if (!reduce) $$("[data-ct]").forEach((c) => { const v = +c.dataset.ct; c.style.m
 
 /* light follows the pointer across cards */
 if (matchMedia("(hover:hover)").matches) document.addEventListener("pointermove", (e) => { const c = e.target.closest?.("[data-spot],.tool,.lbf,.mg a,.wd"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
+
+/* cards lean toward the pointer, icons float above them */
+if (!phone && !reduce) document.addEventListener("pointermove", (e) => { const c = e.target.closest?.(".fts li,.pst a,.chk li,.mp li a,.dgr button"); if (c !== tilt.c) { tilt.c?.style.removeProperty("--rx"); tilt.c?.style.removeProperty("--ry"); tilt.c = c; } if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--ry", (((e.clientX - r.left) / r.width - 0.5) * 11).toFixed(2) + "deg"); c.style.setProperty("--rx", ((0.5 - (e.clientY - r.top) / r.height) * 9).toFixed(2) + "deg"); }, { passive: true });
 
 /* case filter */
 $("[data-flt]")?.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; $$("[data-flt] button").forEach((x) => x.setAttribute("aria-pressed", x === b)); $$(".cars button").forEach((c) => { const d = c.dataset.d, k = /wrap/i.test(d) ? "wrap" : /tint/i.test(d) ? "tint" : "colour"; c.hidden = !!b.dataset.f && b.dataset.f !== k; }); });
@@ -99,6 +103,14 @@ if (tourEl) { const li = $$(".tl li", tourEl), tl = $(".tl", tourEl), N = li.len
 if (onScroll.length) { addEventListener("scroll", () => (sq ||= requestAnimationFrame(runScroll)), { passive: true }); addEventListener("resize", runScroll); runScroll(); }
 
 const press = (list, b) => list.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+
+/* the wrap bay: scroll, scene buttons and colours */
+const by3 = $("[data-bay]"); if (by3) { const cs = $$("[data-bs]", by3), tb = $$("[data-bp]", by3), fb = $$("[data-bfilm]", by3), add = $("[data-add]", by3); let cur = 0; const pinned = () => !phone && !reduce && getComputedStyle($(".bpin", by3)).position === "sticky" && gl;
+  const show = (i) => { if (i === cur) return; cur = i; cs.forEach((c, k) => c.classList.toggle("on", k === i)); press(tb, tb[i]); by3.dataset.s = i; }; by3.dataset.s = 0; new IntersectionObserver(([e]) => root.classList.toggle("inbay", e.isIntersecting), { rootMargin: "-55% 0px -40% 0px" }).observe(by3);
+  tb.forEach((b, i) => b.addEventListener("click", () => { if (pinned()) { const y = scrollY + by3.getBoundingClientRect().top + b.dataset.bp * (by3.offsetHeight - innerHeight); lenis ? lenis.scrollTo(y, { duration: 1.3 }) : scrollTo({ top: y, behavior: "smooth" }); } else { show(i); emit("bay", { p: +b.dataset.bp }); } }));
+  fb.forEach((b) => b.addEventListener("click", () => { press(fb, b); $("[data-bn]", by3).textContent = b.dataset.n; $("[data-bf]", by3).textContent = b.dataset.f + " TPU, 1.52 × 15 m"; add.dataset.colour = b.dataset.n; emit("bay", { film: b.dataset.bfilm }); }));
+  if (!phone) onScroll.push(() => { if (!pinned()) return; const r = by3.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return; const p = cl(-r.top / Math.max(1, r.height - innerHeight)); show(p < 0.42 ? 0 : p < 0.77 ? 1 : 2); }); }
+
 
 /* film range */
 $$("[data-range]").forEach((rg) => {
