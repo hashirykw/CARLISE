@@ -175,7 +175,7 @@ export function makeRoll({ R, W, core, film, edgeColor = "#ffffff", coreColor = 
 export function mount(host, make) {
   const renderer = makeRenderer(host);
   const small = innerWidth < 760;
-  const dpr = () => Math.min(devicePixelRatio || 1, small ? 1.35 : 1.8);
+  const dpr = () => Math.min(devicePixelRatio || 1, small ? (host.dataset.scene === "bay" ? 1.2 : 1.35) : 1.8);
   let theme = document.documentElement.dataset.theme || "light", env;
   const api = make({ renderer, host, small, theme }); env = studio(renderer, api.env || theme);
   api.scene.environment = env.texture; api.setTheme?.(theme);
@@ -192,7 +192,7 @@ export function mount(host, make) {
     const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 0.05);
     // drop resolution once if the device cannot keep up
     if (raw < 0.3) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && q > 0.6) { q -= 0.2; slow = 0; size(); } }
-    if (small && window.__moving) { slow = 0; return; } // hold the frame while a finger scrolls the page
+    if (small && window.__moving && !api.flow) { slow = 0; return; } // hold the frame while a finger scrolls the page
     api.update?.(dt, now / 1000, false); renderer.render(api.scene, api.camera);
   };
   const go = () => { if (!raf && vis && !document.hidden && !window.__still) { last = performance.now(); raf = requestAnimationFrame(loop); } };

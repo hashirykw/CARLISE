@@ -76,9 +76,9 @@ const gl = (() => { try { const c = document.createElement("canvas").getContext(
 if (!gl) root.classList.add("no3d");
 const start = (el) => { const n = el.dataset.scene; if (live[n]) return live[n]; return (live[n] = import(new URL(`js/3d/${n}.js`, document.baseURI).href).then((m) => m.default(el)).catch((e) => { console.warn("3D unavailable:", n, e.message); })); };
 if (gl) {
-  let mt; const near = new Set(), rest = () => { window.__moving = false; const el = [...near].find((x) => { const r = x.getBoundingClientRect(); return r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15; }); if (el) { near.delete(el); start(el); } };
+  let mt; const near = new Set(), rest = () => { window.__moving = false; const el = [...near].find((x) => { const r = x.getBoundingClientRect(); return x.dataset.scene === "bay" ? r.top < innerHeight * 2.5 && r.bottom > 0 : r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15; }); if (el) { near.delete(el); start(el); } };
   if (phone) { const mv = () => { window.__moving = true; clearTimeout(mt); mt = setTimeout(rest, 260); }; addEventListener("scroll", mv, { passive: true }); }
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; io.unobserve(e.target); if (phone) { near.add(e.target); if (!window.__moving) { clearTimeout(mt); mt = setTimeout(rest, 260); } } else start(e.target); }), { rootMargin: phone ? "0px" : "700px 0px" });
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; io.unobserve(e.target); if (phone) { near.add(e.target); if (!window.__moving) { clearTimeout(mt); mt = setTimeout(rest, 260); } } else start(e.target); }), { rootMargin: phone ? "120% 0px" : "900px 0px" });
   $$("[data-scene]").forEach((el) => { if ("eager" in el.dataset) { const go = () => (window.requestIdleCallback || setTimeout)(() => start(el), { timeout: 900 }); document.readyState === "complete" ? go() : addEventListener("load", go); } else io.observe(el); });
 }
 
@@ -104,12 +104,14 @@ if (onScroll.length) { addEventListener("scroll", () => (sq ||= requestAnimation
 
 const press = (list, b) => list.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
 
-/* the wrap bay: scroll, scene buttons and colours */
-const by3 = $("[data-bay]"); if (by3) { const cs = $$("[data-bs]", by3), tb = $$("[data-bp]", by3), fb = $$("[data-bfilm]", by3), add = $("[data-add]", by3); let cur = 0; const pinned = () => !phone && !reduce && getComputedStyle($(".bpin", by3)).position === "sticky" && gl;
+/* see your car wrapped: scroll, scene buttons, film and colour */
+const by3 = $("[data-bay]"); if (by3) { const cs = $$("[data-bs]", by3), tb = $$("[data-bp]", by3), fb = $$("[data-bfilm]", by3), kb = $$("[data-bkind]", by3), add = $("[data-add]", by3), tk = $$(".btk i", by3); let cur = 0, kind = "colour", pick = fb[0]; const pinned = () => gl && !reduce && getComputedStyle($(".bpin", by3)).position === "sticky";
   const show = (i) => { if (i === cur) return; cur = i; cs.forEach((c, k) => c.classList.toggle("on", k === i)); press(tb, tb[i]); by3.dataset.s = i; }; by3.dataset.s = 0; new IntersectionObserver(([e]) => root.classList.toggle("inbay", e.isIntersecting), { rootMargin: "-55% 0px -40% 0px" }).observe(by3);
-  tb.forEach((b, i) => b.addEventListener("click", () => { if (pinned()) { const y = scrollY + by3.getBoundingClientRect().top + b.dataset.bp * (by3.offsetHeight - innerHeight); lenis ? lenis.scrollTo(y, { duration: 1.3 }) : scrollTo({ top: y, behavior: "smooth" }); } else { show(i); emit("bay", { p: +b.dataset.bp }); } }));
-  fb.forEach((b) => b.addEventListener("click", () => { press(fb, b); $("[data-bn]", by3).textContent = b.dataset.n; $("[data-bf]", by3).textContent = b.dataset.f + " TPU, 1.52 × 15 m"; add.dataset.colour = b.dataset.n; emit("bay", { film: b.dataset.bfilm }); }));
-  if (!phone) onScroll.push(() => { if (!pinned()) return; const r = by3.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return; const p = cl(-r.top / Math.max(1, r.height - innerHeight)); show(p < 0.42 ? 0 : p < 0.77 ? 1 : 2); }); }
+  tb.forEach((b, i) => b.addEventListener("click", () => { if (pinned()) { const y = scrollY + by3.getBoundingClientRect().top + b.dataset.bp * (by3.offsetHeight - innerHeight); lenis ? lenis.scrollTo(y, { duration: 1.8 }) : scrollTo({ top: y, behavior: "smooth" }); } else { show(i); emit("bay", { p: +b.dataset.bp }); } }));
+  const label = () => { const n = pick.dataset.n; $("[data-bn]", by3).textContent = kind === "ppf" ? "Clear PPF" : n; $("[data-bf]", by3).textContent = kind === "ppf" ? "Over white paint, gloss, 6–10 mil" : kind === "wrap" ? "Matte vinyl, colour matched on order" : pick.dataset.f + " TPU, 1.52 × 15 m"; add.dataset.add = kind; kind === "colour" ? (add.dataset.colour = n) : delete add.dataset.colour; by3.dataset.k = kind; emit("bay", { film: pick.dataset.bfilm, kind }); };
+  fb.forEach((b) => b.addEventListener("click", () => { pick = b; press(fb, b); if (kind === "ppf") { kind = "colour"; press(kb, kb[0]); } label(); })); kb.forEach((b) => b.addEventListener("click", () => { kind = b.dataset.bkind; press(kb, b); label(); }));
+  addEventListener("carlise:panel", ({ detail: d }) => { $("[data-pc]", by3).textContent = d.n; $("[data-pnm]", by3).textContent = d.n === d.of ? "Fully wrapped" : d.name; tk.forEach((t, i) => t.classList.toggle("on", i < d.n)); });
+  onScroll.push(() => { if (!pinned()) return; const r = by3.getBoundingClientRect(); if (r.top > innerHeight || r.bottom < 0) return; const p = cl(-r.top / Math.max(1, r.height - innerHeight)); show(p < 0.62 ? 0 : p < 0.81 ? 1 : 2); }); }
 
 
 /* film range */
@@ -186,7 +188,7 @@ const vb = $("[data-vlt]"); if (vb) { const r = $("#vl"), p = $(".vlt i", vb), t
 const dk = $("[data-desk]"); if (dk) {
   const b = $(".db", dk), pn = $(".dp", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk), hi = $("[data-hi]", dk), nx = $("[data-next]", dk), done = new Set(); let ct, busy = 0;
   const time = () => (clk.textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" }).format(new Date()) + " in Qingyuan"); time();
-  const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); b.setAttribute("aria-label", o ? "Close the export desk" : "Ask the export desk"); pn.setAttribute("aria-hidden", !o); if (phone) document.body.style.overflow = o ? "hidden" : ""; clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (!phone) inp.focus({ preventScroll: true }); } };
+  const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); b.setAttribute("aria-label", o ? "Close the export desk" : "Ask the export desk"); pn.setAttribute("aria-hidden", !o); clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (!phone) inp.focus({ preventScroll: true }); } };
   b.addEventListener("click", () => open(!dk.classList.contains("on"))); $$("[data-desk-x]", dk).forEach((x) => x.addEventListener("click", () => { open(false); b.focus({ preventScroll: true }); })); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
   /* swipe the sheet down to close it */
   { const h = $(".dh", dk); let y0 = null, dy = 0; h.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; pn.style.transition = "none"; }, { passive: true }); h.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); pn.style.transform = `translateY(${dy}px)`; }, { passive: true }); h.addEventListener("touchend", () => { pn.style.transition = pn.style.transform = ""; if (dy > 90) open(false); y0 = null; }); }

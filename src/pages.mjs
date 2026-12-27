@@ -16,26 +16,20 @@ export const PAGES = [
     ld: [faqLd(FAQ)],
     body: `<section class="hero" data-hero aria-label="Inside the Carlise factory"><div class="hpin">
   <div class="hall" data-scene="hall" data-eager role="img" aria-label="The Carlise coating hall in Qingyuan, machines behind branded glass">${hallPic(true)}</div><div class="shade"></div>
-  <div class="hc" data-hc><h1><span>The factory</span><span class="ol">behind your film</span></h1><p class="lead">Carlise makes paint protection film, colour PPF, wrap and window film in Qingyuan, China, for distributors, installers and private label brands.</p><div class="row"><a class="btn p" href="#quote">Build a quote sheet</a><a class="btn g" href="#studio">Put your brand on it</a></div></div>
+  <div class="hc" data-hc><h1><span>The factory</span><span class="ol">behind your film</span></h1><p class="lead">Carlise makes paint protection film, colour PPF, wrap and window film in Qingyuan, China, for distributors, installers and private label brands.</p><div class="row"><a class="btn p" href="#quote">Build a quote sheet</a><a class="btn g" href="#wrap">See a car wrapped</a></div></div>
   <div class="walk glass dk" data-walk><p class="h3">This is our coating hall</p><p>Building 28, Qingyuan. The lines run behind glass to keep dust off the film. Keep scrolling to follow a roll through the plant.</p></div>
   ${bar}
 </div></section>
+${bay()}
 ${stats()}
 <section class="pb"><div class="wrap itr"><figure class="cut">${img("x-car-blue.webp", "Car in Black Crystal Blue colour PPF", 1000, 857)}</figure><div>${`<h2 data-wipe>One maker, <em class="ho">whole range</em></h2><p class="lead">Carlise develops and produces PPF, colour PPF, wrap and window film in its own plant. You deal with the factory, not a trading desk.</p>`}${feats([["factory", "Dust-free production", "Coating runs behind glass in Building 28."], ["flask", "In-house R&D", "Samples made to your specification."], ["box", "Stock ready to ship", "Colour PPF from a single roll."], ["award", "Certified quality", "ISO managed, SGS tested, REACH and RoHS papers."]], "two2")}</div></div></section>
-${bay()}
 <section class="sec" id="films" aria-labelledby="rg-t"><div class="wrap">${top("Five film lines,| one factory", "Coated, slit, checked and packed under one roof, so the film you approve as a sample is the film in your container.", "rg-t")}${range()}</div></section>
 <section class="pb" aria-labelledby="ap-t"><div class="wrap">${top("Four jobs| your customers pay for", "Every order starts with what the film has to do on the car or the glass.", "ap-t")}${words()}</div></section>
-${tour()}
-<section class="sec" aria-labelledby="cr-t"><div class="wrap">${top("On the car,| not in a render", "Finished cars from our own product pages. Select one to see it larger.", "cr-t")}${cars()}</div></section>
-<div class="black">${heal("Scratch it,| then warm it up", "The top coat closes light marks with heat from the sun, warm water or a heat gun. Try it on the panel.")}${lab()}</div>
 ${label("See your brand| on the box", "Type your name or drop in a logo. The carton, liner and roll label update as you go.")}
 <section class="sec" aria-labelledby="by-t"><div class="wrap">${top("Built around| how you sell", "Four kinds of buyer order from us. Open yours to see what you get.", "by-t")}${buyers(BUY)}</div></section>
-<section class="pb" aria-labelledby="tl-t"><div class="wrap">${top("Work it out| before you ask", "Two quick tools for sizing an order and choosing a shade.", "tl-t")}${tools()}</div></section>
-<section class="pb" aria-labelledby="vs-t"><div class="wrap">${top("Met| in person", "Clients come to Qingyuan, and our team goes to them. The factory is about an hour from Guangzhou.", "vs-t")}${visits()}</div></section>
 <section class="pb" style="overflow:clip" aria-label="Export markets"><div class="wrap">${globe("From Qingyuan| to 80+ countries", "Some of the markets and partners behind that number.")}</div></section>
 ${quote()}
-<section class="sec"><div class="wrap">${top("From the| Carlise desk", "Sourcing guides published by the factory.")}${posts()}</div></section>
-<section class="pb"><div class="wrap">${faq()}</div></section>` },
+<section class="sec"><div class="wrap">${faq()}</div></section>` },
 
   { file: "films.html", og: "og-films", title: "PPF, Colour PPF, Wrap and Tint Specifications | Carlise Films", desc: "Specification sheets for clear PPF, colour PPF, vinyl wrap, window tint and architectural film: thickness, warranty, minimum order and production time.", ld: [crumb("Films", "films.html")],
     body: `<section class="ph1"><div class="wrap"><h1>Five films, <em class="ho">fully specified</em></h1><p class="lead">Every line ships with test reports and can be made under your brand. Pick a roll to see its terms.</p>${range()}</div></section>
