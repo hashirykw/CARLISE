@@ -251,3 +251,4 @@ h1,.h1{font-size:clamp(1.75rem,.7rem + 4.3vw,4.7rem);line-height:.98}h2,.h2{font
 .dsk{transition:opacity .3s}.inbay .dsk:not(.on){opacity:0;pointer-events:none}.bay .ph{object-position:64% 50%}
 @media(max-width:1420px) and (min-width:1262px){.b3.x2{display:grid}}@media(max-width:1261px){.b3.x2{display:none}}@media(max-width:1390px){.b3{width:39px}}
 .hr>*{flex:none}@media(max-width:1560px){.b3{width:39px}}@media(max-width:1436px){.b3.x1{display:none}}
+@media(min-width:601px) and (max-width:1560px){.b3{width:35px}.b3 svg{width:29px;height:29px}.b3s{margin-right:10px;gap:1px}.hr>.lights{padding:0 6px}.hr>.lights i{width:96px}.hr>.lights em{font-size:.78rem}.hr>.lights s:first-child{width:45px!important}[data-theme=light] .hr>.lights s:first-child{transform:translateX(45px)}}
