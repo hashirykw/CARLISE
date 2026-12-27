@@ -175,12 +175,12 @@ export function makeRoll({ R, W, core, film, edgeColor = "#ffffff", coreColor = 
 export function mount(host, make) {
   const renderer = makeRenderer(host);
   const small = innerWidth < 760;
-  const dpr = () => Math.min(devicePixelRatio || 1, small ? (host.dataset.scene === "bay" ? 1.2 : 1.35) : 1.8);
+  const dpr = () => Math.min(devicePixelRatio || 1, small ? (host.dataset.scene === "bay" ? 1.2 : 1.35) : host.dataset.scene === "bay" ? 1.5 : 1.8);
   let theme = document.documentElement.dataset.theme || "light", env;
   const api = make({ renderer, host, small, theme }); env = api.own ? null : studio(renderer, api.env || theme);
   if (env) api.scene.environment = env.texture; api.setTheme?.(theme);
   if (small) api.scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.mapSize.set(1024, 1024); });
-  let vis = false, raf = 0, last = 0, w = 0, h = 0, slow = 0, q = 1;
+  let vis = false, raf = 0, last = 0, w = 0, h = 0, slow = 0, q = 1, lv = 0;
   const size = () => {
     const nw = host.clientWidth, nh = host.clientHeight; if (!nw || !nh) return;
     w = nw; h = nh; renderer.setPixelRatio(dpr() * q); renderer.setSize(w, h, false); api.resize?.(w, h); if (reduce || !vis) once();
@@ -191,7 +191,7 @@ export function mount(host, make) {
     raf = requestAnimationFrame(loop);
     const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, 0.05);
     // drop resolution once if the device cannot keep up
-    if (raw < 0.3) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && q > 0.6) { q -= 0.2; slow = 0; size(); } }
+    if (raw < 0.3) { slow = raw > (api.degrade ? 0.024 : 0.034) ? slow + 1 : Math.max(0, slow - 1); if (api.degrade ? slow > 14 : slow > 45) { slow = 0; if (api.degrade?.(++lv)) { /* the scene dropped something costly */ } else if (q > 0.55) { q -= 0.15; size(); } } }
     if (small && window.__moving && !api.flow) { slow = 0; return; } // hold the frame while a finger scrolls the page
     if (api.update?.(dt, now / 1000, false) === false) { slow = 0; return; } renderer.render(api.scene, api.camera);
   };
