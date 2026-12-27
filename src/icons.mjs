@@ -28,6 +28,9 @@ const I = {
   home: '<path class="a" d="M9.500 20.500v-6h5v6z"/><path d="M3 11l9-7.500L21 11M5.500 9v11.500h13V9M9.500 20.500v-6h5v6"/>',
   help: '<path class="a" d="M12 3a9 9 0 0 1 0 18z"/><circle cx="12" cy="12" r="9"/><path d="M9.300 9.300c.2-1.500 1.300-2.300 2.800-2.300 1.600 0 2.700.9 2.700 2.300 0 2-2.800 2.100-2.800 4.200M12 16.800h.010"/>',
   cookie: '<path class="a" d="M12 3a9 9 0 1 0 9 9c-2.200.4-4-1-4-3-2.600.3-4.700-1.500-5-6z"/><path d="M12 3a9 9 0 1 0 9 9c-2.200.4-4-1-4-3-2.600.3-4.700-1.500-5-6z"/><path d="M8.500 10h.010M9.500 15h.010M14 15.500h.010"/>',
+  send: '<path d="M12 19.500V5M5.500 11.200L12 4.700l6.500 6.500"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  redo: '<path d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4.500 9"/><path d="M4.500 4.500V9H9"/>',
   arrow: '<path d="M9 5.500l6.500 6.500L9 18.500"/>',
 };
 export const ic = (n, c = "") => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true">${(I[n] || I.arrow).replace(/<(path|circle|rect)(?! class)/g, '<$1 pathLength="1"')}</svg>`;

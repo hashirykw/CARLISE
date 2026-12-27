@@ -4,6 +4,7 @@ import { ic } from "./icons.mjs";
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const root = document.documentElement, reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const phone = matchMedia("(max-width:900px), (pointer:coarse)").matches; if (phone) root.classList.add("ph");
 const emit = (n, detail) => dispatchEvent(new CustomEvent("carlise:" + n, { detail }));
 const CONFIG = { gaId: "" }; // Google Analytics ID, e.g. "G-XXXX". Loads only after consent.
 
@@ -11,10 +12,10 @@ $$("[data-year]").forEach((n) => (n.textContent = new Date().getFullYear()));
 $$("[data-today]").forEach((n) => (n.textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })));
 
 /* theme: the tunnel lights switch on */
-const tbs = $$("[data-theme-toggle]"), sync = () => tbs.forEach((b) => b.setAttribute("aria-checked", String(root.dataset.theme !== "dark"))); sync();
+const tbs = $$("[data-theme-toggle]"), sts = $$("[data-set-theme]"), sync = () => { sts.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.setTheme === root.dataset.theme))); tbs.forEach((b) => b.setAttribute("aria-checked", String(root.dataset.theme !== "dark"))); }; sync();
 const setTheme = (t) => { root.dataset.theme = t; store.set("cl-theme", t); };
 let seen = root.dataset.theme || "light"; const themed = () => { const t = root.dataset.theme || "light"; if (t !== seen) { seen = t; sync(); emit("theme", t); } }; new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-tbs.forEach((b) => b.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; if (!document.startViewTransition || reduce) return setTheme(t);
+[...tbs, ...sts].forEach((b) => b.addEventListener("click", () => { const t = b.dataset.setTheme || (root.dataset.theme === "dark" ? "light" : "dark"); if (t === root.dataset.theme) return; if (!document.startViewTransition || reduce) return setTheme(t);
   const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; root.style.setProperty("--tx", x + "px"); root.style.setProperty("--ty", y + "px"); root.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.25 + "px"); root.classList.add("vt"); document.startViewTransition(() => setTheme(t)).finished.finally(() => root.classList.remove("vt")); }));
 
 /* menu */
@@ -63,7 +64,7 @@ ck.addEventListener("click", (e) => { const b = e.target.closest("button"); if (
 $("[data-ck-open]")?.addEventListener("click", () => ck.classList.add("on"));
 
 /* headings are squeegeed on, once */
-if (!reduce && CSS.registerProperty) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.remove("prew"); e.target.classList.add("wipe"); e.target.addEventListener("animationend", () => e.target.classList.remove("wipe"), { once: true }); } }), { rootMargin: "0px 0px -8% 0px" }); $$("[data-wipe]").forEach((h) => { if (h.getBoundingClientRect().top > innerHeight) { h.classList.add("prew"); io.observe(h); } }); }
+if (!reduce && !phone && CSS.registerProperty) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.remove("prew"); e.target.classList.add("wipe"); e.target.addEventListener("animationend", () => e.target.classList.remove("wipe"), { once: true }); } }), { rootMargin: "0px 0px -8% 0px" }); $$("[data-wipe]").forEach((h) => { if (h.getBoundingClientRect().top > innerHeight) { h.classList.add("prew"); io.observe(h); } }); }
 
 /* 3D scenes load when they come near */
 /* devices that would draw WebGL on the CPU get the rendered stills instead of a slideshow */
@@ -71,7 +72,9 @@ const gl = (() => { try { const c = document.createElement("canvas").getContext(
 if (!gl) root.classList.add("no3d");
 const start = (el) => { const n = el.dataset.scene; if (live[n]) return live[n]; return (live[n] = import(new URL(`js/3d/${n}.js`, document.baseURI).href).then((m) => m.default(el)).catch((e) => { console.warn("3D unavailable:", n, e.message); })); };
 if (gl) {
-  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); start(e.target); } }), { rootMargin: "700px 0px" });
+  let mt; const near = new Set(), rest = () => { window.__moving = false; const el = [...near].find((x) => { const r = x.getBoundingClientRect(); return r.top < innerHeight * 0.85 && r.bottom > innerHeight * 0.15; }); if (el) { near.delete(el); start(el); } };
+  if (phone) { const mv = () => { window.__moving = true; clearTimeout(mt); mt = setTimeout(rest, 260); }; addEventListener("scroll", mv, { passive: true }); }
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) return; io.unobserve(e.target); if (phone) { near.add(e.target); if (!window.__moving) { clearTimeout(mt); mt = setTimeout(rest, 260); } } else start(e.target); }), { rootMargin: phone ? "0px" : "700px 0px" });
   $$("[data-scene]").forEach((el) => { if ("eager" in el.dataset) { const go = () => (window.requestIdleCallback || setTimeout)(() => start(el), { timeout: 900 }); document.readyState === "complete" ? go() : addEventListener("load", go); } else io.observe(el); });
 }
 
@@ -82,8 +85,10 @@ document.addEventListener("click", (e) => { const a = e.target.closest('a[href^=
 /* scroll: the walk through the hall, then the tour of the floor */
 const cl = (v) => Math.min(1, Math.max(0, v)), hero = $("[data-hero]"), tourEl = $("[data-tour]");
 const onScroll = []; let sq = 0;
-onScroll.push(() => { pgl.style.transform = `scaleX(${scrollY / Math.max(1, root.scrollHeight - innerHeight)})`; hd.classList.toggle("sm", scrollY > 60); });
-{ const wd = $$(".wd"); if (wd.length) onScroll.push(() => { const H = innerHeight; wd.forEach((w, i) => { const r = w.getBoundingClientRect(); w.style.setProperty("--f", cl((H * 0.92 - r.top) / (H * 0.6)).toFixed(3)); const nx = wd[i + 1]; if (nx && !reduce) { const c = cl((H * 0.9 - nx.getBoundingClientRect().top) / (H * 0.8)); w.style.setProperty("--c", c.toFixed(3)); } }); }); } const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
+onScroll.push(() => { pgl.style.transform = `scaleX(${scrollY / Math.max(1, root.scrollHeight - innerHeight)})`; if (!phone) hd.classList.toggle("sm", scrollY > 60); });
+{ const wd = $$(".wd"); if (wd.length && phone) { const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add("fl"); } }), { threshold: 0.45 }); wd.forEach((w) => io.observe(w)); }
+  else if (wd.length) onScroll.push(() => { const H = innerHeight, t = wd.map((w) => w.getBoundingClientRect().top); if (t[0] > H * 1.2 || t[t.length - 1] < -H) return; wd.forEach((w, i) => { w.style.setProperty("--f", cl((H * 0.92 - t[i]) / (H * 0.6)).toFixed(3)); if (i + 1 < wd.length && !reduce) w.style.setProperty("--c", cl((H * 0.9 - t[i + 1]) / (H * 0.8)).toFixed(3)); }); }); }
+const runScroll = () => { sq = 0; onScroll.forEach((f) => f()); };
 if (hero && !reduce) { const hc = $("[data-hc]", hero), wk = $("[data-walk]", hero);
   onScroll.push(() => { const r = hero.getBoundingClientRect(), p = cl(-r.top / Math.max(1, r.height - innerHeight)); const a = cl(1 - (p - 0.12) / 0.26), b = cl((p - 0.46) / 0.2); hc.style.opacity = a; hc.style.visibility = a > 0.01 ? "" : "hidden"; hc.style.transform = `translateY(${(1 - a) * -26}px)`; wk.style.opacity = b; wk.style.visibility = b > 0.01 ? "visible" : ""; wk.style.transform = `translateY(${(1 - b) * 22}px)`; }); }
 { const d = $("[data-desk]"), box = $(".hero,.phx"); if (d && box) onScroll.push(() => d.classList.toggle("mini", box.getBoundingClientRect().bottom > innerHeight * 0.5)); }
@@ -167,16 +172,22 @@ const vb = $("[data-vlt]"); if (vb) { const r = $("#vl"), p = $(".vlt i", vb), t
 
 /* export desk */
 const dk = $("[data-desk]"); if (dk) {
-  const b = $(".db", dk), pn = $(".dp", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk); let ct;
+  const b = $(".db", dk), pn = $(".dp", dk), log = $("[data-log]", dk), fm = $("form", dk), inp = $("input", fm), clk = $("[data-clock]", dk), hi = $("[data-hi]", dk), nx = $("[data-next]", dk), done = new Set(); let ct, busy = 0;
   const time = () => (clk.textContent = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit" }).format(new Date()) + " in Qingyuan"); time();
-  const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); pn.setAttribute("aria-hidden", !o); clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (matchMedia("(pointer:fine)").matches) inp.focus({ preventScroll: true }); } };
-  b.addEventListener("click", () => open(!dk.classList.contains("on"))); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
-  const say = (t, me) => { const p = document.createElement("p"); if (me) { p.className = "me"; p.textContent = t; } else p.innerHTML = t; log.append(p); log.scrollTop = log.scrollHeight; };
+  const open = (o) => { dk.classList.toggle("on", o); b.setAttribute("aria-expanded", o); b.setAttribute("aria-label", o ? "Close the export desk" : "Ask the export desk"); pn.setAttribute("aria-hidden", !o); if (phone) document.body.style.overflow = o ? "hidden" : ""; clearInterval(ct); if (o) { time(); ct = setInterval(time, 20000); if (!phone) inp.focus({ preventScroll: true }); } };
+  b.addEventListener("click", () => open(!dk.classList.contains("on"))); $$("[data-desk-x]", dk).forEach((x) => x.addEventListener("click", () => { open(false); b.focus({ preventScroll: true }); })); dk.addEventListener("keydown", (e) => { if (e.key === "Escape") { open(false); b.focus(); } }); document.addEventListener("pointerdown", (e) => !dk.contains(e.target) && dk.classList.contains("on") && open(false));
+  /* swipe the sheet down to close it */
+  { const h = $(".dh", dk); let y0 = null, dy = 0; h.addEventListener("touchstart", (e) => { y0 = e.touches[0].clientY; dy = 0; pn.style.transition = "none"; }, { passive: true }); h.addEventListener("touchmove", (e) => { if (y0 === null) return; dy = Math.max(0, e.touches[0].clientY - y0); pn.style.transform = `translateY(${dy}px)`; }, { passive: true }); h.addEventListener("touchend", () => { pn.style.transition = pn.style.transform = ""; if (dy > 90) open(false); y0 = null; }); }
+  const end = () => log.scrollTo({ top: log.scrollHeight, behavior: reduce ? "auto" : "smooth" });
+  const say = (t, me) => { const p = document.createElement("div"); p.className = me ? "ms me" : "ms"; if (me) p.textContent = t; else p.innerHTML = t; log.append(p); end(); return p; };
   const wa = (q) => `https://wa.me/${SITE.wa}?text=${encodeURIComponent("Hello Carlise, " + q)}`;
-  const answer = (q) => { const w = q.toLowerCase().match(/[a-z]+/g) || []; let best = null, top = 0; DESK.forEach((d) => { const ks = d[1].split(" "), n = w.reduce((a, x) => a + (ks.includes(x) ? (x.length > 3 ? 2 : 1) : 0), 0); if (n > top) { top = n; best = d; } }); return top > 1 ? best[2] : `I don't have that one. <a href="${wa(q)}" target="_blank" rel="noopener">Ask export sales on WhatsApp</a> and a person will answer.`; };
-  const ask = (q, a) => { say(q, true); setTimeout(() => say(a), reduce ? 0 : 320); };
-  dk.addEventListener("click", (e) => { const c = e.target.closest("[data-ask]"); if (c) { const d = DESK[+c.dataset.ask]; ask(d[0], d[2]); } });
-  fm.addEventListener("submit", (e) => { e.preventDefault(); const q = inp.value.trim(); if (!q) return; inp.value = ""; ask(q, answer(q)); });
+  const find = (q) => { const w = q.toLowerCase().match(/[a-z]+/g) || []; let best = -1, top = 1; DESK.forEach((d, i) => { const ks = d[1].split(" "), n = w.reduce((a, x) => a + (ks.includes(x) ? (x.length > 3 ? 2 : 1) : 0), 0); if (n > top) { top = n; best = i; } }); return best; };
+  const next = () => { const l = DESK.map((_, i) => i).filter((i) => !done.has(i)).slice(0, 5); nx.hidden = !l.length; nx.innerHTML = l.map((i) => `<button type="button" data-ask="${i}">${DESK[i][0]}</button>`).join(""); nx.scrollLeft = 0; end(); };
+  const ask = (q, i) => { hi.hidden = true; say(q, true); if (i >= 0) done.add(i); const n = ++busy, d = document.createElement("div"); d.className = "ms ty"; d.setAttribute("aria-label", "Writing"); d.innerHTML = "<i></i><i></i><i></i>"; log.append(d); end(); nx.hidden = true;
+    setTimeout(() => { d.remove(); if (n < busy - 3) return; say(i >= 0 ? DESK[i][2] : `I don't have an answer for that one. <a href="${wa(q)}" target="_blank" rel="noopener">Send it to export sales on WhatsApp</a> and a person will reply.`); next(); }, reduce ? 0 : 620); };
+  dk.addEventListener("click", (e) => { const c = e.target.closest("[data-ask]"); if (c) ask(DESK[+c.dataset.ask][0], +c.dataset.ask); });
+  $("[data-desk-new]", dk).addEventListener("click", () => { $$(".ms", log).forEach((m) => m.remove()); done.clear(); hi.hidden = false; nx.hidden = true; log.scrollTop = 0; });
+  fm.addEventListener("submit", (e) => { e.preventDefault(); const q = inp.value.trim(); if (!q) return; inp.value = ""; ask(q, find(q)); });
 }
 
 /* themed dropdown on top of a native select */

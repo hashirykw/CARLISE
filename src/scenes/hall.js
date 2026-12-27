@@ -46,7 +46,7 @@ export default function hall(host) {
     ready = true; fit();
   };
   const fit = () => {
-    const r = host.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 1.75); if (!r.width) return; W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, W, H);
+    const r = host.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, innerWidth < 760 ? 1.2 : 1.75); if (!r.width) return; W = cv.width = Math.round(r.width * dpr); H = cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, W, H);
     // cover the frame, holding the vanishing point near the right on wide screens and near the middle on tall ones
     const a = W / H, [cx, cy, cw, ch] = crop; let w = cw, h = cw / a; if (h > ch) { h = ch; w = h * a; }
     const px = a > 1 ? 1 : 0.95, x = Math.min(cx + cw - w, Math.max(cx, 1118 - w * px)), y = Math.min(cy + ch - h, Math.max(cy, 395 - h * 0.4)); view = [x, y, w, h];
