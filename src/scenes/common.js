@@ -207,10 +207,10 @@ export function mount(host, make) {
   return ctl;
 }
 
-export function drag(host, { min = -0.7, max = 0.7, k = 0.006, ymin = -0.25, ymax = 0.3, ky = 0.003 } = {}) {
-  const s = { x: 0, tx: 0, y: 0, ty: 0, on: false }; let px = 0, py = 0;
-  host.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input,a")) return; s.on = true; px = e.clientX; py = e.clientY; host.setPointerCapture(e.pointerId); });
-  host.addEventListener("pointermove", (e) => { if (!s.on) return; s.tx = clamp(s.tx + (e.clientX - px) * k, min, max); s.ty = clamp(s.ty + (e.clientY - py) * ky, ymin, ymax); px = e.clientX; py = e.clientY; });
-  const up = () => (s.on = false); host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
+export function drag(host, { min = -0.7, max = 0.7, k = 0.006, ymin = -0.25, ymax = 0.3, ky = 0.003, fling = 0 } = {}) {
+  const s = { x: 0, tx: 0, y: 0, ty: 0, on: false }; let px = 0, py = 0, vx = 0, t0 = 0;
+  host.addEventListener("pointerdown", (e) => { if (e.button || e.target.closest("button,input,a")) return; s.on = true; px = e.clientX; py = e.clientY; vx = 0; t0 = e.timeStamp; host.classList.add("grab"); host.setPointerCapture(e.pointerId); });
+  host.addEventListener("pointermove", (e) => { if (!s.on) return; const dx = e.clientX - px, dt = Math.max(1, e.timeStamp - t0); vx = vx * 0.6 + (dx / dt) * 0.4; t0 = e.timeStamp; s.tx = clamp(s.tx + dx * k, min, max); s.ty = clamp(s.ty + (e.clientY - py) * ky, ymin, ymax); px = e.clientX; py = e.clientY; });
+  const up = (e) => { if (!s.on) return; s.on = false; host.classList.remove("grab"); if (e.type === "pointerup" && fling && e.timeStamp - t0 < 80) s.tx = clamp(s.tx + clamp(vx * k * fling, -2.6, 2.6), min, max); }; host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
   return s;
 }
