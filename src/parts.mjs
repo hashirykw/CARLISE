@@ -1,5 +1,5 @@
 import { SITE as S, LINES, COLOURS, PINS, FAQ, CARS, TOUR, DESK, APPS, POSTS } from "./data.mjs";
-import { ic, tile, dress } from "./icons.mjs";
+import { ic, tile, dress, defs } from "./icons.mjs";
 /* "Solid | hollow" headings */
 export const hw = (t) => { const [a, b] = t.split("|"); return b ? `${a} <em class="ho">${b.trim()}</em>` : t; };
 export const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
@@ -32,7 +32,7 @@ export const lab = () => `<section class="black lab"><div class="wrap lbx"><div>
 
 /* the real hall, as a room */
 export const hallPic = (eager) => `<picture><source media="(max-width:760px),(max-aspect-ratio:3/4)" srcset="img/x-hall-m.webp" width="900" height="1565"><img src="img/x-hall.webp" alt="" width="2200" height="1467" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}></picture>`;
-export const bar = `<dl class="bar glass dk"><div><dt>Making car film</dt><dd>16+ years</dd></div><div><dt>Export markets</dt><dd>80+ countries</dd></div><div><dt>Minimum, stock colour PPF</dt><dd>1 roll</dd></div><div><dt>PPF production</dt><dd>5–12 days</dd></div><div><dt>USA, Europe, Gulf, SE Asia</dt><dd>Duties paid</dd></div></dl>`;
+export const bar = `<dl class="bar glass dk"><div><dt>Making car film</dt><dd><span data-ct="16">16</span>+ years</dd></div><div><dt>Export markets</dt><dd><span data-ct="80">80</span>+ countries</dd></div><div><dt>Minimum, stock colour PPF</dt><dd>1 roll</dd></div><div><dt>PPF production</dt><dd>5–12 days</dd></div><div><dt>USA, Europe, Gulf, SE Asia</dt><dd>Duties paid</dd></div></dl>`;
 export const tour = () => `<section class="tour" data-tour aria-labelledby="tr-t"><div class="tpin"><div class="wrap"><div class="tg"><div><h2 id="tr-t" data-wipe>Follow a roll <em class="ho">through the plant</em></h2><p class="lead">Every stage happens in Building 28, Qingyuan.</p></div><ol class="tl">${TOUR.map(([t, p, f, w, h, alt], i) => `<li${i ? "" : ' class="on"'}><button type="button" data-step="${i}"><span>${i + 1}</span>${t}</button><p><span>${p}</span></p><figure>${img(f + ".webp", alt, w, h)}</figure></li>`).join("")}</ol></div></div></div></section>`;
 export const cars = (list = CARS) => `<div class="cars" data-cars>${list.map(([f, w, h, t, d, c]) => `<button type="button"${c ? ` class="${c}"` : ""} data-zoom="img/${f}.webp" data-t="${t}" data-d="${d}">${img(f + ".webp", `Car in ${t} film by Carlise: ${d}`, w, h)}<span>${t}<i>${d}</i></span></button>`).join("")}</div>`;
 export const visits = () => `<div class="vis">${loopv("iraq-partnership", "Rabar Shop signs as Carlise distributor for Iraq").replace("</div>", "<figcaption>Rabar Shop signs as distributor for Iraq</figcaption></div>")}<figure>${img("x-showroom.webp", "Clients in the Carlise showroom, in front of the film rolls and colour wall", 1200, 895)}<figcaption>Clients in the Carlise showroom</figcaption></figure><figure>${img("c-visit.webp", "A distributor in a clean-room coat and hair net on the Carlise production floor", 720, 698)}<figcaption>A distributor on the production floor</figcaption></figure><figure>${img("x-visit-office.webp", "Carlise sales team at a client meeting", 1000, 734)}<figcaption>At a client meeting</figcaption></figure></div>`;
@@ -60,7 +60,7 @@ export const label = (h, lead, tag = "h2", cls = "sec") => `<section class="lb $
   </form></div></div></section>`;
 
 export const stats = () => `<section class="stt" aria-label="Carlise in numbers"><div class="wrap"><dl>${[[16, "Years of production"], [8000, "Area of structure"], [1000, "Monthly output"], [80, "Export countries"]].map(([n, t]) => `<div><dd data-od="${n}">${n}+</dd><dt>${t}</dt></div>`).join("")}</dl></div></section>`;
-export const feats = (l, c = "") => `<ul class="fts ${c}">${l.map(([i, a, b]) => `<li data-spot>${tile(i)}<div><h3>${a}</h3><p>${b}</p></div></li>`).join("")}</ul>`;
+export const feats = (l, c = "") => `<ul class="fts ${c}">${l.map(([i, a, b]) => `<li data-spot>${tile(i)}<div>${c === "jmp" ? `<p class="h3 jh">${a}</p>` : `<h3>${a}</h3>`}<p>${b}</p></div></li>`).join("")}</ul>`;
 export const words = () => `<div class="wds">${APPS.map((a, i) => `<article class="wd" style="--i:${i}"><div class="wt"><p class="wk">${tile(a.icon)}<span>${a.name}</span></p><h3 class="ww"><em class="ho" data-t="${a.word}">${a.word}</em></h3><p class="lead">${a.text}</p><p class="wf"><b>For</b> ${a.who}</p><div class="row"><a class="btn p" href="applications.html#${a.id}">See the film specs</a></div></div><figure>${img(a.im[0], a.im[3], a.im[1], a.im[2])}</figure></article>`).join("")}</div>`;
 export const posts = () => `<div class="pst">${POSTS.map(([t, k, d, h]) => `<a href="${h}" target="_blank" rel="noopener" data-spot><small>${k}, ${d}</small><h3>${t}</h3><span>Read on carliseppf.com${ic("arrow")}</span></a>`).join("")}</div>`;
 export const process = () => `<ol class="steps">${[["Consultation", "Your market, your installers and the price point you sell at."], ["Samples", "Made to your thickness, finish and colour. You approve them first."], ["Production", "Coated and slit on our own lines, with checks at every stage."], ["Branding and packing", "Your logo on the liner and core, your boxes, labels and guides."], ["Delivery", "Sea, air, express or rail, with DDP to key regions."]].map(([a, b]) => `<li><h3>${a}</h3><p>${b}</p></li>`).join("")}</ol>`;
@@ -109,6 +109,7 @@ export function page({ file, title, desc, og, body, ld = [], preload = "" }) {
 ${[org, ...ld].map((j) => `<script type="application/ld+json">${JSON.stringify(j)}</script>`).join("\n")}
 </head>
 <body>
+${defs}
 <a class="skip" href="#main">Skip to content</a>
 <p class="cb">Concept <span class="cbx">website for Carlise </span>by <a href="https://www.instagram.com/nexlyr.solution" target="_blank" rel="noopener">Nexlyr Solutions</a><span class="vs">${["v1/index.html", "v2/index.html", "v3/index.html"].map((d, i) => `<a href="${VER[file]?.[i] || d}">V${i + 1}</a>`).join("")}<b aria-current="true">V4</b></span></p>
 <header class="hd" data-hd>
@@ -119,12 +120,12 @@ ${[org, ...ld].map((j) => `<script type="application/ld+json">${JSON.stringify(j
   </nav>
   <a class="plq" href="index.html" aria-label="Carlise home"><img src="img/logo-word-dark.webp" alt="" width="923" height="124"></a>
   <div class="hr"><button class="ib" type="button" data-find aria-label="Search the site" data-tip="Search">${ic("search")}</button><a class="ib w" href="https://wa.me/${S.wa}" target="_blank" rel="noopener" aria-label="WhatsApp export sales" data-tip="WhatsApp">${ic("wa")}</a>
-  <button class="lights" type="button" role="switch" aria-checked="false" data-theme-toggle><span class="vh">Light theme</span><i aria-hidden="true"><s></s><s></s><s></s></i></button>
+  <button class="lights" type="button" role="switch" aria-checked="false" data-theme-toggle><span class="vh">Light theme</span><i aria-hidden="true"><s></s><em>Dark</em><em>Light</em></i></button>
   <a class="btn p bx qbtn" href="${file === "index.html" || file === "contact.html" ? "#quote" : "contact.html"}"><i class="bi" aria-hidden="true">${ic("sheet")}</i><span class="bl"><span data-t="Quote sheet">Quote sheet</span></span><b data-count aria-label="items on the sheet">0</b></a>
   <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label="Open menu"><span></span><span></span></button></div>
   <i class="pg" data-pg aria-hidden="true"></i>
 </header>
-<nav class="mnav" id="mnav" aria-label="Mobile"><div class="mi"><details><summary>${tile("roll")}Products<span class="pm" aria-hidden="true"></span></summary>${LINES.map((l) => `<a href="films.html#${l.id}">${l.name}<small>${l.id === "wrap" ? "1.52 m wide" : l.format}</small></a>`).join("")}</details>${NAV.map(([h, t], i) => `<a class="ml" href="${h}">${tile(["layers", "car", "factory"][i])}${t}</a>`).join("")}<details><summary>${tile("book")}Support<span class="pm" aria-hidden="true"></span></summary>${SUP.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</details></div><div class="mb"><button class="lights ml2" type="button" role="switch" aria-checked="false" data-theme-toggle><em>Light theme</em><i aria-hidden="true"><s></s><s></s><s></s></i></button><a class="btn p" href="contact.html">Build a quote sheet</a><a class="btn g" href="https://wa.me/${S.wa}" target="_blank" rel="noopener">WhatsApp sales</a></div></nav>
+<nav class="mnav" id="mnav" aria-label="Mobile"><div class="mi"><button class="msr" type="button" data-find>${ic("search")}Search films, colours, terms</button><details><summary>${tile("roll")}Products<span class="pm" aria-hidden="true"></span></summary>${LINES.map((l) => `<a href="films.html#${l.id}">${l.name}<small>${l.id === "wrap" ? "1.52 m wide" : l.format}</small></a>`).join("")}</details>${NAV.map(([h, t], i) => `<a class="ml" href="${h}">${tile(["layers", "car", "factory"][i])}${t}</a>`).join("")}<details><summary>${tile("book")}Support<span class="pm" aria-hidden="true"></span></summary>${SUP.map(([h, t]) => `<a href="${h}">${t}</a>`).join("")}</details></div><div class="mb"><button class="lights ml2" type="button" role="switch" aria-checked="false" data-theme-toggle><b>Theme</b><span class="vh">Light theme</span><i aria-hidden="true"><s></s><em>Dark</em><em>Light</em></i></button><a class="btn p" href="contact.html">Build a quote sheet</a><a class="btn g" href="https://wa.me/${S.wa}" target="_blank" rel="noopener">WhatsApp sales</a></div></nav>
 <main id="main">
 ${body}
 </main>

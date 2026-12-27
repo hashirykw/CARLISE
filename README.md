@@ -28,7 +28,7 @@ All versions share `img/` and `vid/`. Old V2 addresses such as `/products.html` 
 | Shared sections, header, footer, SEO tags | `src/parts.mjs` |
 | Colours, type, layout | `src/v4.css` (theme) on top of `src/site.css` (base) |
 | Icons and button style | `src/icons.mjs` |
-| Display font, wallpaper, share images | `tools/font.py`, `tools/wallpaper.py`, `tools/og.mjs` |
+| Display font, wallpaper, share images | `tools/font.py`, `tools/wallpaper.py` (paper textures), `tools/og.mjs` |
 | 3D scenes | `src/scenes/*.js` |
 | Quote sheet, theme, cookies | `src/app.js` (Google Analytics ID goes in `CONFIG.gaId`) |
 

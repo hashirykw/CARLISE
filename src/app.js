@@ -14,7 +14,8 @@ $$("[data-today]").forEach((n) => (n.textContent = new Date().toLocaleDateString
 const tbs = $$("[data-theme-toggle]"), sync = () => tbs.forEach((b) => b.setAttribute("aria-checked", String(root.dataset.theme !== "dark"))); sync();
 const setTheme = (t) => { root.dataset.theme = t; store.set("cl-theme", t); };
 let seen = root.dataset.theme || "light"; const themed = () => { const t = root.dataset.theme || "light"; if (t !== seen) { seen = t; sync(); emit("theme", t); } }; new MutationObserver(themed).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-tbs.forEach((b) => b.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; document.startViewTransition && !reduce ? document.startViewTransition(() => setTheme(t)) : setTheme(t); }));
+tbs.forEach((b) => b.addEventListener("click", () => { const t = root.dataset.theme === "dark" ? "light" : "dark"; if (!document.startViewTransition || reduce) return setTheme(t);
+  const r = b.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2; root.style.setProperty("--tx", x + "px"); root.style.setProperty("--ty", y + "px"); root.style.setProperty("--tr", Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.25 + "px"); root.classList.add("vt"); document.startViewTransition(() => setTheme(t)).finished.finally(() => root.classList.remove("vt")); }));
 
 /* menu */
 const bg = $(".burger"), mn = $("#mnav");
@@ -37,9 +38,14 @@ document.addEventListener("pointerdown", (e) => !e.target.closest(".dm") && dmo(
   const open = () => { menu(false); dmo(null); q.value = ""; run(); dg.showModal(); q.focus(); }; $$("[data-find]").forEach((b) => b.addEventListener("click", open)); addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!dg.open) open(); } });
   q.addEventListener("input", run); dg.addEventListener("keydown", (e) => { const l = $$("a[role]", ul); if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : -1) + l.length) % l.length; mk(); } else if (e.key === "Enter" && document.activeElement === q) { e.preventDefault(); l[at]?.click(); } }); dg.addEventListener("click", (e) => { if (e.target === dg || e.target.closest(".fdx") || e.target.closest("a")) dg.close(); }); }
 
-/* counters roll like the ones on carliseppf.com */
-$$("[data-od]").forEach((o) => { const v = o.dataset.od; if (reduce) return; o.innerHTML = `<span class="vh">${v}+</span>` + [...v].map((d, i) => `<span class="od" style="--n:${d};--i:${i}" aria-hidden="true"><span>${"0123456789".split("").map((x) => `<i>${x}</i>`).join("")}</span></span>`).join("") + '<span aria-hidden="true">+</span>'; });
-{ const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add("vw"); } }), { rootMargin: "0px 0px -12% 0px" }); $$("[data-od],.fts,.cut,.pst,.chk").forEach((x) => io.observe(x)); }
+/* counters: every wheel follows the running number, so the figure really counts up */
+const ease = (t) => 1 - Math.pow(1 - t, 4), count = (ms, f) => { const t0 = performance.now(); const go = (t) => { const p = Math.min(1, Math.max(0, (t - t0) / ms)); f(ease(p), p === 1); if (p < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+$$("[data-od]").forEach((o, k) => { const v = +o.dataset.od, n = String(v).length; if (reduce) return;
+  o.innerHTML = `<span class="vh">${v}+</span>` + Array.from({ length: n }, () => `<span class="od" aria-hidden="true"><span>${"01234567890".split("").map((x) => `<i>${x}</i>`).join("")}</span></span>`).join("") + '<span class="pl" aria-hidden="true">+</span>';
+  const w = $$(".od>span", o), put = (x) => w.forEach((c, i) => { const p = 10 ** (n - 1 - i), q = x / p, lo = Math.floor(q), fr = p === 1 ? q - lo : Math.max(0, (x % p) / p * 10 - 9); c.style.transform = `translateY(${-((lo % 10) + fr) * 100 / 11}%)`; c.parentNode.style.opacity = x < p && i < n - 1 ? 0.22 : 1; }); put(0);
+  const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); setTimeout(() => count(2600, (p, end) => { put(end ? v : v * p); if (end) o.classList.add("dn"); }), k * 140); }, { threshold: 0.6 }); io.observe(o); });
+if (!reduce) $$("[data-ct]").forEach((c) => { const v = +c.dataset.ct; c.style.minWidth = c.offsetWidth + "px"; count(1900, (p) => { c.textContent = Math.round(v * p); }); });
+{ const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); e.target.classList.add("vw"); } }), { rootMargin: "0px 0px -12% 0px" }); $$(".fts,.cut,.pst,.chk").forEach((x) => io.observe(x)); }
 
 /* light follows the pointer across cards */
 if (matchMedia("(hover:hover)").matches) document.addEventListener("pointermove", (e) => { const c = e.target.closest?.("[data-spot],.tool,.lbf,.mg a,.wd"); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty("--mx", e.clientX - r.left + "px"); c.style.setProperty("--my", e.clientY - r.top + "px"); }, { passive: true });
