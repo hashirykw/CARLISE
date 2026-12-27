@@ -35,7 +35,7 @@ All versions share `img/` and `vid/`. Old V2 addresses such as `/products.html` 
 `tools/` renders the share images in `og/` and the stills shown on devices without graphics acceleration.
 V2: edit `v2/src/`, then `npm run build:v2`. V1: edit `v1/*.html`; its 3D source is `v1/src/` (`npm run build:v1`).
 
-Fonts: Mona Sans (SIL OFL 1.1); headings use a wide, slanted cut of it. 3D: three.js (MIT). Car model in “See your car wrapped” (`src/scenes/bay.js`): "Ferrari 458 Italia" by vicent091036, CC BY 4.0, credited on the page. Smooth scroll: Lenis (MIT).
+Fonts: Mona Sans (SIL OFL 1.1); headings use a wide, slanted cut of it. 3D: three.js (MIT). Car model in “See your car wrapped” (`src/scenes/bay.js`): "Ferrari 458 Italia" by vicent091036, CC BY 4.0, credited on the page. `tools/car.mjs` builds the light versions in `models/` (phones load `car-m.glb`, 250 KB). Smooth scroll: Lenis (MIT).
 
 ## Content rules
 

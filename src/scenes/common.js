@@ -177,8 +177,8 @@ export function mount(host, make) {
   const small = innerWidth < 760;
   const dpr = () => Math.min(devicePixelRatio || 1, small ? (host.dataset.scene === "bay" ? 1.2 : 1.35) : 1.8);
   let theme = document.documentElement.dataset.theme || "light", env;
-  const api = make({ renderer, host, small, theme }); env = studio(renderer, api.env || theme);
-  api.scene.environment = env.texture; api.setTheme?.(theme);
+  const api = make({ renderer, host, small, theme }); env = api.own ? null : studio(renderer, api.env || theme);
+  if (env) api.scene.environment = env.texture; api.setTheme?.(theme);
   if (small) api.scene.traverse((o) => { if (o.isLight && o.shadow) o.shadow.mapSize.set(1024, 1024); });
   let vis = false, raf = 0, last = 0, w = 0, h = 0, slow = 0, q = 1;
   const size = () => {
@@ -193,24 +193,24 @@ export function mount(host, make) {
     // drop resolution once if the device cannot keep up
     if (raw < 0.3) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 45 && q > 0.6) { q -= 0.2; slow = 0; size(); } }
     if (small && window.__moving && !api.flow) { slow = 0; return; } // hold the frame while a finger scrolls the page
-    api.update?.(dt, now / 1000, false); renderer.render(api.scene, api.camera);
+    if (api.update?.(dt, now / 1000, false) === false) { slow = 0; return; } renderer.render(api.scene, api.camera);
   };
   const go = () => { if (!raf && vis && !document.hidden && !window.__still) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   new ResizeObserver(size).observe(host); size();
   new IntersectionObserver(([e]) => { vis = e.isIntersecting; if (vis) reduce ? once() : go(); }, { rootMargin: "80px" }).observe(host);
   document.addEventListener("visibilitychange", go);
   addEventListener("carlise:theme", (e) => {
-    theme = e.detail; const old = env; env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); old.dispose(); if (reduce || !raf) once();
+    theme = e.detail; if (api.own) return; const old = env; env = studio(renderer, api.env || theme); api.scene.environment = env.texture; api.setTheme?.(theme); old.dispose(); if (reduce || !raf) once();
   });
   const ctl = { ...api, once, frame(t = 0, dt = 0.016) { api.update?.(dt, t, true); renderer.render(api.scene, api.camera); }, renderer };
-  host.__scene = ctl; api.wait ? api.wait.then(() => { once(); host.classList.add("is-live"); }).catch((e) => { console.warn("Model unavailable", e.message); }) : host.classList.add("is-live");
+  host.__scene = ctl; api.wait ? api.wait.then(() => renderer.compileAsync(api.scene, api.camera)).then(() => { once(); host.classList.add("is-live"); }).catch((e) => { console.warn("Model unavailable", e.message); }) : host.classList.add("is-live");
   return ctl;
 }
 
-export function drag(host, { min = -0.7, max = 0.7, k = 0.006 } = {}) {
+export function drag(host, { min = -0.7, max = 0.7, k = 0.006, ymin = -0.25, ymax = 0.3, ky = 0.003 } = {}) {
   const s = { x: 0, tx: 0, y: 0, ty: 0, on: false }; let px = 0, py = 0;
   host.addEventListener("pointerdown", (e) => { if (e.target.closest("button,input,a")) return; s.on = true; px = e.clientX; py = e.clientY; host.setPointerCapture(e.pointerId); });
-  host.addEventListener("pointermove", (e) => { if (!s.on) return; s.tx = clamp(s.tx + (e.clientX - px) * k, min, max); s.ty = clamp(s.ty + (e.clientY - py) * k * 0.5, -0.25, 0.3); px = e.clientX; py = e.clientY; });
+  host.addEventListener("pointermove", (e) => { if (!s.on) return; s.tx = clamp(s.tx + (e.clientX - px) * k, min, max); s.ty = clamp(s.ty + (e.clientY - py) * ky, ymin, ymax); px = e.clientX; py = e.clientY; });
   const up = () => (s.on = false); host.addEventListener("pointerup", up); host.addEventListener("pointercancel", up);
   return s;
 }
